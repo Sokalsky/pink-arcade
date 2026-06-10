@@ -1,0 +1,4 @@
+node_modules/
+client-bb/node_modules/
+.env
+*.log

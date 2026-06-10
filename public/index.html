@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pink Arcade 🌸</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="hub.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">🌸 Pink Arcade</div>
+  <nav id="topnav" class="hidden">
+    <button class="navbtn" id="btn-theme" title="Toggle dark mode">🌙</button>
+    <span id="whoami"></span>
+    <button class="navbtn ghost" id="btn-logout">Log out</button>
+  </nav>
+</header>
+
+<main>
+
+<section id="view-auth" class="view hidden">
+  <div class="panel auth-panel">
+    <h1>🌸 Pink Arcade</h1>
+    <p class="tagline">One login, all the games.</p>
+    <div class="tabs">
+      <button class="tab active" data-tab="login">Log in</button>
+      <button class="tab" data-tab="register">Create account</button>
+    </div>
+    <form id="auth-form">
+      <label>Username
+        <input id="auth-username" autocomplete="username" maxlength="16" required>
+      </label>
+      <label>Password
+        <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required>
+      </label>
+      <button class="btn primary big" id="auth-submit" type="submit">Log in</button>
+      <p class="form-error" id="auth-error"></p>
+    </form>
+  </div>
+</section>
+
+<section id="view-menu" class="view hidden">
+  <h2 class="menu-greeting">Pick a game, <span class="me-name"></span> 👋</h2>
+  <div id="game-grid"></div>
+
+  <div class="panel" id="profile-panel">
+    <h3>Your record</h3>
+    <div id="profile-body">Loading…</div>
+  </div>
+
+  <div class="panel" id="leaderboard-panel">
+    <h3>Leaderboards</h3>
+    <div class="tabs">
+      <button class="tab active" data-lb="euchre">🃏 Euchre</button>
+      <button class="tab" data-lb="bugger">🌉 Bugger Bridge</button>
+    </div>
+    <div id="leaderboard-body">Loading…</div>
+  </div>
+</section>
+
+</main>
+
+<div id="toast"></div>
+<script src="hub.js"></script>
+</body>
+</html>

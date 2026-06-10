@@ -1,0 +1,26 @@
+{
+  "name": "pink-arcade",
+  "version": "1.0.0",
+  "description": "🌸 Pink Arcade — one site for all the games: Pink Euchre, Bugger Bridge, and more.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js",
+    "build": "npm run build:bb",
+    "build:bb": "cd client-bb && npm install && npm run build && node copy-dist.js",
+    "test": "node --test --test-force-exit test/engine.test.js test/integration.test.js test/bugger.test.js test/client.test.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.12.0",
+    "socket.io": "^4.7.5"
+  },
+  "devDependencies": {
+    "pg-mem": "^2.8.1",
+    "socket.io-client": "^4.7.5"
+  }
+}
