@@ -1,0 +1,2254 @@
+{
+ "artists": [
+  {
+   "name": "Taylor Swift",
+   "debut": 2006,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 1
+  },
+  {
+   "name": "Drake",
+   "debut": 2009,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "CA",
+   "popularity": 2
+  },
+  {
+   "name": "Bad Bunny",
+   "debut": 2016,
+   "members": 1,
+   "gender": "male",
+   "genre": "Latin",
+   "country": "PR",
+   "popularity": 3
+  },
+  {
+   "name": "The Weeknd",
+   "debut": 2011,
+   "members": 1,
+   "gender": "male",
+   "genre": "R&B",
+   "country": "CA",
+   "popularity": 4
+  },
+  {
+   "name": "Billie Eilish",
+   "debut": 2016,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 5
+  },
+  {
+   "name": "Ed Sheeran",
+   "debut": 2011,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "GB",
+   "popularity": 6
+  },
+  {
+   "name": "Ariana Grande",
+   "debut": 2011,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 7
+  },
+  {
+   "name": "BTS",
+   "debut": 2013,
+   "members": 7,
+   "gender": "male",
+   "genre": "K-Pop",
+   "country": "KR",
+   "popularity": 8
+  },
+  {
+   "name": "Rihanna",
+   "debut": 2005,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "BB",
+   "popularity": 9
+  },
+  {
+   "name": "Justin Bieber",
+   "debut": 2009,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "CA",
+   "popularity": 10
+  },
+  {
+   "name": "Eminem",
+   "debut": 1996,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 11
+  },
+  {
+   "name": "Beyonc\u00e9",
+   "debut": 2003,
+   "members": 1,
+   "gender": "female",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 12
+  },
+  {
+   "name": "Kendrick Lamar",
+   "debut": 2011,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 13
+  },
+  {
+   "name": "Dua Lipa",
+   "debut": 2015,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "GB",
+   "popularity": 14
+  },
+  {
+   "name": "Travis Scott",
+   "debut": 2013,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 15
+  },
+  {
+   "name": "Coldplay",
+   "debut": 2000,
+   "members": 4,
+   "gender": "male",
+   "genre": "Alternative",
+   "country": "GB",
+   "popularity": 16
+  },
+  {
+   "name": "Post Malone",
+   "debut": 2015,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 17
+  },
+  {
+   "name": "Bruno Mars",
+   "debut": 2010,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 18
+  },
+  {
+   "name": "Lady Gaga",
+   "debut": 2008,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 19
+  },
+  {
+   "name": "SZA",
+   "debut": 2014,
+   "members": 1,
+   "gender": "female",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 20
+  },
+  {
+   "name": "Harry Styles",
+   "debut": 2017,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "GB",
+   "popularity": 21
+  },
+  {
+   "name": "Olivia Rodrigo",
+   "debut": 2020,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 22
+  },
+  {
+   "name": "Adele",
+   "debut": 2008,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "GB",
+   "popularity": 23
+  },
+  {
+   "name": "Doja Cat",
+   "debut": 2014,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 24
+  },
+  {
+   "name": "Kanye West",
+   "debut": 2004,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 25
+  },
+  {
+   "name": "Imagine Dragons",
+   "debut": 2012,
+   "members": 4,
+   "gender": "male",
+   "genre": "Alternative",
+   "country": "US",
+   "popularity": 26
+  },
+  {
+   "name": "Maroon 5",
+   "debut": 2002,
+   "members": 5,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 27
+  },
+  {
+   "name": "Sabrina Carpenter",
+   "debut": 2014,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 28
+  },
+  {
+   "name": "Blackpink",
+   "debut": 2016,
+   "members": 4,
+   "gender": "female",
+   "genre": "K-Pop",
+   "country": "KR",
+   "popularity": 29
+  },
+  {
+   "name": "Karol G",
+   "debut": 2017,
+   "members": 1,
+   "gender": "female",
+   "genre": "Latin",
+   "country": "CO",
+   "popularity": 30
+  },
+  {
+   "name": "Shakira",
+   "debut": 1991,
+   "members": 1,
+   "gender": "female",
+   "genre": "Latin",
+   "country": "CO",
+   "popularity": 31
+  },
+  {
+   "name": "Michael Jackson",
+   "debut": 1971,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 32
+  },
+  {
+   "name": "Queen",
+   "debut": 1973,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "GB",
+   "popularity": 33
+  },
+  {
+   "name": "The Beatles",
+   "debut": 1963,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "GB",
+   "popularity": 34
+  },
+  {
+   "name": "Elton John",
+   "debut": 1969,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "GB",
+   "popularity": 35
+  },
+  {
+   "name": "21 Savage",
+   "debut": 2015,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "GB",
+   "popularity": 36
+  },
+  {
+   "name": "Chris Brown",
+   "debut": 2005,
+   "members": 1,
+   "gender": "male",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 37
+  },
+  {
+   "name": "Future",
+   "debut": 2012,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 38
+  },
+  {
+   "name": "J. Cole",
+   "debut": 2011,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 39
+  },
+  {
+   "name": "Nicki Minaj",
+   "debut": 2010,
+   "members": 1,
+   "gender": "female",
+   "genre": "Hip-Hop",
+   "country": "TT",
+   "popularity": 40
+  },
+  {
+   "name": "Miley Cyrus",
+   "debut": 2007,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 41
+  },
+  {
+   "name": "Katy Perry",
+   "debut": 2008,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 42
+  },
+  {
+   "name": "Selena Gomez",
+   "debut": 2009,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 43
+  },
+  {
+   "name": "Shawn Mendes",
+   "debut": 2015,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "CA",
+   "popularity": 44
+  },
+  {
+   "name": "Charlie Puth",
+   "debut": 2016,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 45
+  },
+  {
+   "name": "Halsey",
+   "debut": 2015,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 46
+  },
+  {
+   "name": "Khalid",
+   "debut": 2017,
+   "members": 1,
+   "gender": "male",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 47
+  },
+  {
+   "name": "Lana Del Rey",
+   "debut": 2011,
+   "members": 1,
+   "gender": "female",
+   "genre": "Alternative",
+   "country": "US",
+   "popularity": 48
+  },
+  {
+   "name": "Frank Ocean",
+   "debut": 2011,
+   "members": 1,
+   "gender": "male",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 49
+  },
+  {
+   "name": "Tyler, The Creator",
+   "debut": 2009,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 50
+  },
+  {
+   "name": "Lil Wayne",
+   "debut": 1999,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 51
+  },
+  {
+   "name": "Jay-Z",
+   "debut": 1996,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 52
+  },
+  {
+   "name": "Snoop Dogg",
+   "debut": 1993,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 53
+  },
+  {
+   "name": "Dr. Dre",
+   "debut": 1992,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 54
+  },
+  {
+   "name": "50 Cent",
+   "debut": 2003,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 55
+  },
+  {
+   "name": "Cardi B",
+   "debut": 2017,
+   "members": 1,
+   "gender": "female",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 56
+  },
+  {
+   "name": "Megan Thee Stallion",
+   "debut": 2019,
+   "members": 1,
+   "gender": "female",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 57
+  },
+  {
+   "name": "Lizzo",
+   "debut": 2013,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 58
+  },
+  {
+   "name": "Sam Smith",
+   "debut": 2014,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "GB",
+   "popularity": 59
+  },
+  {
+   "name": "Lewis Capaldi",
+   "debut": 2018,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "GB",
+   "popularity": 60
+  },
+  {
+   "name": "Hozier",
+   "debut": 2014,
+   "members": 1,
+   "gender": "male",
+   "genre": "Indie",
+   "country": "IE",
+   "popularity": 61
+  },
+  {
+   "name": "Vance Joy",
+   "debut": 2013,
+   "members": 1,
+   "gender": "male",
+   "genre": "Indie",
+   "country": "AU",
+   "popularity": 62
+  },
+  {
+   "name": "Tame Impala",
+   "debut": 2010,
+   "members": 1,
+   "gender": "male",
+   "genre": "Alternative",
+   "country": "AU",
+   "popularity": 63
+  },
+  {
+   "name": "Arctic Monkeys",
+   "debut": 2006,
+   "members": 4,
+   "gender": "male",
+   "genre": "Alternative",
+   "country": "GB",
+   "popularity": 64
+  },
+  {
+   "name": "The Killers",
+   "debut": 2004,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 65
+  },
+  {
+   "name": "Foo Fighters",
+   "debut": 1995,
+   "members": 6,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 66
+  },
+  {
+   "name": "Red Hot Chili Peppers",
+   "debut": 1984,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 67
+  },
+  {
+   "name": "Nirvana",
+   "debut": 1989,
+   "members": 3,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 68
+  },
+  {
+   "name": "Pearl Jam",
+   "debut": 1991,
+   "members": 5,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 69
+  },
+  {
+   "name": "Metallica",
+   "debut": 1983,
+   "members": 4,
+   "gender": "male",
+   "genre": "Metal",
+   "country": "US",
+   "popularity": 70
+  },
+  {
+   "name": "AC/DC",
+   "debut": 1975,
+   "members": 5,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "AU",
+   "popularity": 71
+  },
+  {
+   "name": "Guns N' Roses",
+   "debut": 1987,
+   "members": 5,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 72
+  },
+  {
+   "name": "Bon Jovi",
+   "debut": 1984,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 73
+  },
+  {
+   "name": "Aerosmith",
+   "debut": 1973,
+   "members": 5,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 74
+  },
+  {
+   "name": "The Rolling Stones",
+   "debut": 1964,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "GB",
+   "popularity": 75
+  },
+  {
+   "name": "Led Zeppelin",
+   "debut": 1969,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "GB",
+   "popularity": 76
+  },
+  {
+   "name": "Pink Floyd",
+   "debut": 1967,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "GB",
+   "popularity": 77
+  },
+  {
+   "name": "Fleetwood Mac",
+   "debut": 1968,
+   "members": 5,
+   "gender": "mixed",
+   "genre": "Rock",
+   "country": "GB",
+   "popularity": 78
+  },
+  {
+   "name": "Eagles",
+   "debut": 1972,
+   "members": 5,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 79
+  },
+  {
+   "name": "U2",
+   "debut": 1980,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "IE",
+   "popularity": 80
+  },
+  {
+   "name": "Radiohead",
+   "debut": 1993,
+   "members": 5,
+   "gender": "male",
+   "genre": "Alternative",
+   "country": "GB",
+   "popularity": 81
+  },
+  {
+   "name": "Oasis",
+   "debut": 1994,
+   "members": 5,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "GB",
+   "popularity": 82
+  },
+  {
+   "name": "Green Day",
+   "debut": 1990,
+   "members": 3,
+   "gender": "male",
+   "genre": "Punk",
+   "country": "US",
+   "popularity": 83
+  },
+  {
+   "name": "Blink-182",
+   "debut": 1994,
+   "members": 3,
+   "gender": "male",
+   "genre": "Punk",
+   "country": "US",
+   "popularity": 84
+  },
+  {
+   "name": "Linkin Park",
+   "debut": 2000,
+   "members": 6,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 85
+  },
+  {
+   "name": "System Of A Down",
+   "debut": 1998,
+   "members": 4,
+   "gender": "male",
+   "genre": "Metal",
+   "country": "US",
+   "popularity": 86
+  },
+  {
+   "name": "Twenty One Pilots",
+   "debut": 2011,
+   "members": 2,
+   "gender": "male",
+   "genre": "Alternative",
+   "country": "US",
+   "popularity": 87
+  },
+  {
+   "name": "Panic! At The Disco",
+   "debut": 2005,
+   "members": 1,
+   "gender": "male",
+   "genre": "Alternative",
+   "country": "US",
+   "popularity": 88
+  },
+  {
+   "name": "Fall Out Boy",
+   "debut": 2003,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 89
+  },
+  {
+   "name": "Paramore",
+   "debut": 2005,
+   "members": 3,
+   "gender": "mixed",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 90
+  },
+  {
+   "name": "My Chemical Romance",
+   "debut": 2002,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 91
+  },
+  {
+   "name": "The 1975",
+   "debut": 2013,
+   "members": 4,
+   "gender": "male",
+   "genre": "Alternative",
+   "country": "GB",
+   "popularity": 92
+  },
+  {
+   "name": "One Direction",
+   "debut": 2011,
+   "members": 5,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "GB",
+   "popularity": 93
+  },
+  {
+   "name": "Jonas Brothers",
+   "debut": 2006,
+   "members": 3,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 94
+  },
+  {
+   "name": "Backstreet Boys",
+   "debut": 1996,
+   "members": 5,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 95
+  },
+  {
+   "name": "NSYNC",
+   "debut": 1997,
+   "members": 5,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 96
+  },
+  {
+   "name": "Spice Girls",
+   "debut": 1996,
+   "members": 5,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "GB",
+   "popularity": 97
+  },
+  {
+   "name": "Destiny's Child",
+   "debut": 1998,
+   "members": 3,
+   "gender": "female",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 98
+  },
+  {
+   "name": "TLC",
+   "debut": 1992,
+   "members": 3,
+   "gender": "female",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 99
+  },
+  {
+   "name": "ABBA",
+   "debut": 1973,
+   "members": 4,
+   "gender": "mixed",
+   "genre": "Pop",
+   "country": "SE",
+   "popularity": 100
+  },
+  {
+   "name": "Bee Gees",
+   "debut": 1967,
+   "members": 3,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "GB",
+   "popularity": 101
+  },
+  {
+   "name": "Earth, Wind & Fire",
+   "debut": 1971,
+   "members": 9,
+   "gender": "male",
+   "genre": "Soul",
+   "country": "US",
+   "popularity": 102
+  },
+  {
+   "name": "Stevie Wonder",
+   "debut": 1962,
+   "members": 1,
+   "gender": "male",
+   "genre": "Soul",
+   "country": "US",
+   "popularity": 103
+  },
+  {
+   "name": "Aretha Franklin",
+   "debut": 1961,
+   "members": 1,
+   "gender": "female",
+   "genre": "Soul",
+   "country": "US",
+   "popularity": 104
+  },
+  {
+   "name": "Whitney Houston",
+   "debut": 1985,
+   "members": 1,
+   "gender": "female",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 105
+  },
+  {
+   "name": "Mariah Carey",
+   "debut": 1990,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 106
+  },
+  {
+   "name": "Celine Dion",
+   "debut": 1981,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "CA",
+   "popularity": 107
+  },
+  {
+   "name": "Madonna",
+   "debut": 1983,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 108
+  },
+  {
+   "name": "Prince",
+   "debut": 1978,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 109
+  },
+  {
+   "name": "David Bowie",
+   "debut": 1967,
+   "members": 1,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "GB",
+   "popularity": 110
+  },
+  {
+   "name": "Elvis Presley",
+   "debut": 1954,
+   "members": 1,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 111
+  },
+  {
+   "name": "Johnny Cash",
+   "debut": 1955,
+   "members": 1,
+   "gender": "male",
+   "genre": "Country",
+   "country": "US",
+   "popularity": 112
+  },
+  {
+   "name": "Dolly Parton",
+   "debut": 1967,
+   "members": 1,
+   "gender": "female",
+   "genre": "Country",
+   "country": "US",
+   "popularity": 113
+  },
+  {
+   "name": "Willie Nelson",
+   "debut": 1962,
+   "members": 1,
+   "gender": "male",
+   "genre": "Country",
+   "country": "US",
+   "popularity": 114
+  },
+  {
+   "name": "Garth Brooks",
+   "debut": 1989,
+   "members": 1,
+   "gender": "male",
+   "genre": "Country",
+   "country": "US",
+   "popularity": 115
+  },
+  {
+   "name": "Shania Twain",
+   "debut": 1993,
+   "members": 1,
+   "gender": "female",
+   "genre": "Country",
+   "country": "CA",
+   "popularity": 116
+  },
+  {
+   "name": "Luke Combs",
+   "debut": 2017,
+   "members": 1,
+   "gender": "male",
+   "genre": "Country",
+   "country": "US",
+   "popularity": 117
+  },
+  {
+   "name": "Morgan Wallen",
+   "debut": 2018,
+   "members": 1,
+   "gender": "male",
+   "genre": "Country",
+   "country": "US",
+   "popularity": 118
+  },
+  {
+   "name": "Zach Bryan",
+   "debut": 2019,
+   "members": 1,
+   "gender": "male",
+   "genre": "Country",
+   "country": "US",
+   "popularity": 119
+  },
+  {
+   "name": "Chris Stapleton",
+   "debut": 2015,
+   "members": 1,
+   "gender": "male",
+   "genre": "Country",
+   "country": "US",
+   "popularity": 120
+  },
+  {
+   "name": "Kacey Musgraves",
+   "debut": 2013,
+   "members": 1,
+   "gender": "female",
+   "genre": "Country",
+   "country": "US",
+   "popularity": 121
+  },
+  {
+   "name": "Carrie Underwood",
+   "debut": 2005,
+   "members": 1,
+   "gender": "female",
+   "genre": "Country",
+   "country": "US",
+   "popularity": 122
+  },
+  {
+   "name": "Keith Urban",
+   "debut": 1999,
+   "members": 1,
+   "gender": "male",
+   "genre": "Country",
+   "country": "AU",
+   "popularity": 123
+  },
+  {
+   "name": "Blake Shelton",
+   "debut": 2001,
+   "members": 1,
+   "gender": "male",
+   "genre": "Country",
+   "country": "US",
+   "popularity": 124
+  },
+  {
+   "name": "Tim McGraw",
+   "debut": 1994,
+   "members": 1,
+   "gender": "male",
+   "genre": "Country",
+   "country": "US",
+   "popularity": 125
+  },
+  {
+   "name": "George Strait",
+   "debut": 1981,
+   "members": 1,
+   "gender": "male",
+   "genre": "Country",
+   "country": "US",
+   "popularity": 126
+  },
+  {
+   "name": "Calvin Harris",
+   "debut": 2007,
+   "members": 1,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "GB",
+   "popularity": 127
+  },
+  {
+   "name": "David Guetta",
+   "debut": 2002,
+   "members": 1,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "FR",
+   "popularity": 128
+  },
+  {
+   "name": "Marshmello",
+   "debut": 2015,
+   "members": 1,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "US",
+   "popularity": 129
+  },
+  {
+   "name": "Avicii",
+   "debut": 2011,
+   "members": 1,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "SE",
+   "popularity": 130
+  },
+  {
+   "name": "Daft Punk",
+   "debut": 1997,
+   "members": 2,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "FR",
+   "popularity": 131
+  },
+  {
+   "name": "Skrillex",
+   "debut": 2010,
+   "members": 1,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "US",
+   "popularity": 132
+  },
+  {
+   "name": "Deadmau5",
+   "debut": 2008,
+   "members": 1,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "CA",
+   "popularity": 133
+  },
+  {
+   "name": "The Chainsmokers",
+   "debut": 2014,
+   "members": 2,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "US",
+   "popularity": 134
+  },
+  {
+   "name": "Zedd",
+   "debut": 2012,
+   "members": 1,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "DE",
+   "popularity": 135
+  },
+  {
+   "name": "Kygo",
+   "debut": 2014,
+   "members": 1,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "NO",
+   "popularity": 136
+  },
+  {
+   "name": "Martin Garrix",
+   "debut": 2013,
+   "members": 1,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "NL",
+   "popularity": 137
+  },
+  {
+   "name": "Ti\u00ebsto",
+   "debut": 2001,
+   "members": 1,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "NL",
+   "popularity": 138
+  },
+  {
+   "name": "Swedish House Mafia",
+   "debut": 2010,
+   "members": 3,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "SE",
+   "popularity": 139
+  },
+  {
+   "name": "Flume",
+   "debut": 2012,
+   "members": 1,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "AU",
+   "popularity": 140
+  },
+  {
+   "name": "Odesza",
+   "debut": 2012,
+   "members": 2,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "US",
+   "popularity": 141
+  },
+  {
+   "name": "Fred Again..",
+   "debut": 2021,
+   "members": 1,
+   "gender": "male",
+   "genre": "Electronic",
+   "country": "GB",
+   "popularity": 142
+  },
+  {
+   "name": "Bob Marley",
+   "debut": 1965,
+   "members": 1,
+   "gender": "male",
+   "genre": "Reggae",
+   "country": "JM",
+   "popularity": 143
+  },
+  {
+   "name": "Sean Paul",
+   "debut": 2000,
+   "members": 1,
+   "gender": "male",
+   "genre": "Reggae",
+   "country": "JM",
+   "popularity": 144
+  },
+  {
+   "name": "Shaggy",
+   "debut": 1993,
+   "members": 1,
+   "gender": "male",
+   "genre": "Reggae",
+   "country": "JM",
+   "popularity": 145
+  },
+  {
+   "name": "Bob Dylan",
+   "debut": 1962,
+   "members": 1,
+   "gender": "male",
+   "genre": "Folk",
+   "country": "US",
+   "popularity": 146
+  },
+  {
+   "name": "Simon & Garfunkel",
+   "debut": 1964,
+   "members": 2,
+   "gender": "male",
+   "genre": "Folk",
+   "country": "US",
+   "popularity": 147
+  },
+  {
+   "name": "Mumford & Sons",
+   "debut": 2009,
+   "members": 4,
+   "gender": "male",
+   "genre": "Folk",
+   "country": "GB",
+   "popularity": 148
+  },
+  {
+   "name": "The Lumineers",
+   "debut": 2012,
+   "members": 3,
+   "gender": "mixed",
+   "genre": "Folk",
+   "country": "US",
+   "popularity": 149
+  },
+  {
+   "name": "Of Monsters and Men",
+   "debut": 2011,
+   "members": 5,
+   "gender": "mixed",
+   "genre": "Indie",
+   "country": "IS",
+   "popularity": 150
+  },
+  {
+   "name": "Bon Iver",
+   "debut": 2007,
+   "members": 1,
+   "gender": "male",
+   "genre": "Indie",
+   "country": "US",
+   "popularity": 151
+  },
+  {
+   "name": "Sufjan Stevens",
+   "debut": 2000,
+   "members": 1,
+   "gender": "male",
+   "genre": "Indie",
+   "country": "US",
+   "popularity": 152
+  },
+  {
+   "name": "Florence + The Machine",
+   "debut": 2009,
+   "members": 1,
+   "gender": "female",
+   "genre": "Indie",
+   "country": "GB",
+   "popularity": 153
+  },
+  {
+   "name": "Lorde",
+   "debut": 2013,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "NZ",
+   "popularity": 154
+  },
+  {
+   "name": "Troye Sivan",
+   "debut": 2014,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "AU",
+   "popularity": 155
+  },
+  {
+   "name": "Sia",
+   "debut": 1997,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "AU",
+   "popularity": 156
+  },
+  {
+   "name": "Kylie Minogue",
+   "debut": 1987,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "AU",
+   "popularity": 157
+  },
+  {
+   "name": "Keith Sweat",
+   "debut": 1987,
+   "members": 1,
+   "gender": "male",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 158
+  },
+  {
+   "name": "Usher",
+   "debut": 1994,
+   "members": 1,
+   "gender": "male",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 159
+  },
+  {
+   "name": "Alicia Keys",
+   "debut": 2001,
+   "members": 1,
+   "gender": "female",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 160
+  },
+  {
+   "name": "John Legend",
+   "debut": 2004,
+   "members": 1,
+   "gender": "male",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 161
+  },
+  {
+   "name": "Bruno Major",
+   "debut": 2017,
+   "members": 1,
+   "gender": "male",
+   "genre": "R&B",
+   "country": "GB",
+   "popularity": 162
+  },
+  {
+   "name": "Daniel Caesar",
+   "debut": 2017,
+   "members": 1,
+   "gender": "male",
+   "genre": "R&B",
+   "country": "CA",
+   "popularity": 163
+  },
+  {
+   "name": "Giveon",
+   "debut": 2020,
+   "members": 1,
+   "gender": "male",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 164
+  },
+  {
+   "name": "Summer Walker",
+   "debut": 2018,
+   "members": 1,
+   "gender": "female",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 165
+  },
+  {
+   "name": "H.E.R.",
+   "debut": 2016,
+   "members": 1,
+   "gender": "female",
+   "genre": "R&B",
+   "country": "US",
+   "popularity": 166
+  },
+  {
+   "name": "Jorja Smith",
+   "debut": 2018,
+   "members": 1,
+   "gender": "female",
+   "genre": "R&B",
+   "country": "GB",
+   "popularity": 167
+  },
+  {
+   "name": "Amy Winehouse",
+   "debut": 2003,
+   "members": 1,
+   "gender": "female",
+   "genre": "Soul",
+   "country": "GB",
+   "popularity": 168
+  },
+  {
+   "name": "Norah Jones",
+   "debut": 2002,
+   "members": 1,
+   "gender": "female",
+   "genre": "Jazz",
+   "country": "US",
+   "popularity": 169
+  },
+  {
+   "name": "Michael Bubl\u00e9",
+   "debut": 2003,
+   "members": 1,
+   "gender": "male",
+   "genre": "Jazz",
+   "country": "CA",
+   "popularity": 170
+  },
+  {
+   "name": "Frank Sinatra",
+   "debut": 1946,
+   "members": 1,
+   "gender": "male",
+   "genre": "Jazz",
+   "country": "US",
+   "popularity": 171
+  },
+  {
+   "name": "Louis Armstrong",
+   "debut": 1926,
+   "members": 1,
+   "gender": "male",
+   "genre": "Jazz",
+   "country": "US",
+   "popularity": 172
+  },
+  {
+   "name": "Miles Davis",
+   "debut": 1945,
+   "members": 1,
+   "gender": "male",
+   "genre": "Jazz",
+   "country": "US",
+   "popularity": 173
+  },
+  {
+   "name": "Stray Kids",
+   "debut": 2018,
+   "members": 8,
+   "gender": "male",
+   "genre": "K-Pop",
+   "country": "KR",
+   "popularity": 174
+  },
+  {
+   "name": "Twice",
+   "debut": 2015,
+   "members": 9,
+   "gender": "female",
+   "genre": "K-Pop",
+   "country": "KR",
+   "popularity": 175
+  },
+  {
+   "name": "NewJeans",
+   "debut": 2022,
+   "members": 5,
+   "gender": "female",
+   "genre": "K-Pop",
+   "country": "KR",
+   "popularity": 176
+  },
+  {
+   "name": "Seventeen",
+   "debut": 2015,
+   "members": 13,
+   "gender": "male",
+   "genre": "K-Pop",
+   "country": "KR",
+   "popularity": 177
+  },
+  {
+   "name": "EXO",
+   "debut": 2012,
+   "members": 9,
+   "gender": "male",
+   "genre": "K-Pop",
+   "country": "KR",
+   "popularity": 178
+  },
+  {
+   "name": "Bad Gyal",
+   "debut": 2016,
+   "members": 1,
+   "gender": "female",
+   "genre": "Latin",
+   "country": "ES",
+   "popularity": 179
+  },
+  {
+   "name": "J Balvin",
+   "debut": 2014,
+   "members": 1,
+   "gender": "male",
+   "genre": "Latin",
+   "country": "CO",
+   "popularity": 180
+  },
+  {
+   "name": "Maluma",
+   "debut": 2012,
+   "members": 1,
+   "gender": "male",
+   "genre": "Latin",
+   "country": "CO",
+   "popularity": 181
+  },
+  {
+   "name": "Daddy Yankee",
+   "debut": 2004,
+   "members": 1,
+   "gender": "male",
+   "genre": "Latin",
+   "country": "PR",
+   "popularity": 182
+  },
+  {
+   "name": "Luis Fonsi",
+   "debut": 1998,
+   "members": 1,
+   "gender": "male",
+   "genre": "Latin",
+   "country": "PR",
+   "popularity": 183
+  },
+  {
+   "name": "Rosal\u00eda",
+   "debut": 2017,
+   "members": 1,
+   "gender": "female",
+   "genre": "Latin",
+   "country": "ES",
+   "popularity": 184
+  },
+  {
+   "name": "Peso Pluma",
+   "debut": 2022,
+   "members": 1,
+   "gender": "male",
+   "genre": "Latin",
+   "country": "MX",
+   "popularity": 185
+  },
+  {
+   "name": "Rauw Alejandro",
+   "debut": 2019,
+   "members": 1,
+   "gender": "male",
+   "genre": "Latin",
+   "country": "PR",
+   "popularity": 186
+  },
+  {
+   "name": "Enrique Iglesias",
+   "debut": 1995,
+   "members": 1,
+   "gender": "male",
+   "genre": "Latin",
+   "country": "ES",
+   "popularity": 187
+  },
+  {
+   "name": "Ricky Martin",
+   "debut": 1991,
+   "members": 1,
+   "gender": "male",
+   "genre": "Latin",
+   "country": "PR",
+   "popularity": 188
+  },
+  {
+   "name": "Juice WRLD",
+   "debut": 2018,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 189
+  },
+  {
+   "name": "XXXTentacion",
+   "debut": 2017,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 190
+  },
+  {
+   "name": "Mac Miller",
+   "debut": 2011,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 191
+  },
+  {
+   "name": "Lil Baby",
+   "debut": 2017,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 192
+  },
+  {
+   "name": "Lil Uzi Vert",
+   "debut": 2016,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 193
+  },
+  {
+   "name": "Playboi Carti",
+   "debut": 2017,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 194
+  },
+  {
+   "name": "A$AP Rocky",
+   "debut": 2011,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 195
+  },
+  {
+   "name": "Ice Spice",
+   "debut": 2022,
+   "members": 1,
+   "gender": "female",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 196
+  },
+  {
+   "name": "Jack Harlow",
+   "debut": 2020,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 197
+  },
+  {
+   "name": "Macklemore",
+   "debut": 2012,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 198
+  },
+  {
+   "name": "Logic",
+   "debut": 2014,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 199
+  },
+  {
+   "name": "Outkast",
+   "debut": 1994,
+   "members": 2,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 200
+  },
+  {
+   "name": "Wu-Tang Clan",
+   "debut": 1993,
+   "members": 9,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 201
+  },
+  {
+   "name": "The Notorious B.I.G.",
+   "debut": 1994,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 202
+  },
+  {
+   "name": "Tupac",
+   "debut": 1991,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 203
+  },
+  {
+   "name": "Nas",
+   "debut": 1994,
+   "members": 1,
+   "gender": "male",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 204
+  },
+  {
+   "name": "Missy Elliott",
+   "debut": 1997,
+   "members": 1,
+   "gender": "female",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 205
+  },
+  {
+   "name": "Lauryn Hill",
+   "debut": 1998,
+   "members": 1,
+   "gender": "female",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 206
+  },
+  {
+   "name": "Fugees",
+   "debut": 1994,
+   "members": 3,
+   "gender": "mixed",
+   "genre": "Hip-Hop",
+   "country": "US",
+   "popularity": 207
+  },
+  {
+   "name": "Gorillaz",
+   "debut": 2001,
+   "members": 4,
+   "gender": "mixed",
+   "genre": "Alternative",
+   "country": "GB",
+   "popularity": 208
+  },
+  {
+   "name": "Glass Animals",
+   "debut": 2014,
+   "members": 4,
+   "gender": "male",
+   "genre": "Indie",
+   "country": "GB",
+   "popularity": 209
+  },
+  {
+   "name": "Cage The Elephant",
+   "debut": 2008,
+   "members": 5,
+   "gender": "male",
+   "genre": "Alternative",
+   "country": "US",
+   "popularity": 210
+  },
+  {
+   "name": "MGMT",
+   "debut": 2007,
+   "members": 2,
+   "gender": "male",
+   "genre": "Indie",
+   "country": "US",
+   "popularity": 211
+  },
+  {
+   "name": "Foster The People",
+   "debut": 2011,
+   "members": 3,
+   "gender": "male",
+   "genre": "Indie",
+   "country": "US",
+   "popularity": 212
+  },
+  {
+   "name": "Weezer",
+   "debut": 1994,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 213
+  },
+  {
+   "name": "The Strokes",
+   "debut": 2001,
+   "members": 5,
+   "gender": "male",
+   "genre": "Indie",
+   "country": "US",
+   "popularity": 214
+  },
+  {
+   "name": "Vampire Weekend",
+   "debut": 2008,
+   "members": 4,
+   "gender": "male",
+   "genre": "Indie",
+   "country": "US",
+   "popularity": 215
+  },
+  {
+   "name": "Phoenix",
+   "debut": 2000,
+   "members": 4,
+   "gender": "male",
+   "genre": "Indie",
+   "country": "FR",
+   "popularity": 216
+  },
+  {
+   "name": "Daryl Hall & John Oates",
+   "debut": 1972,
+   "members": 2,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 217
+  },
+  {
+   "name": "Toto",
+   "debut": 1978,
+   "members": 6,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 218
+  },
+  {
+   "name": "Journey",
+   "debut": 1975,
+   "members": 5,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 219
+  },
+  {
+   "name": "Boston",
+   "debut": 1976,
+   "members": 5,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 220
+  },
+  {
+   "name": "Chicago",
+   "debut": 1969,
+   "members": 7,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 221
+  },
+  {
+   "name": "Genesis",
+   "debut": 1969,
+   "members": 5,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "GB",
+   "popularity": 222
+  },
+  {
+   "name": "Phil Collins",
+   "debut": 1981,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "GB",
+   "popularity": 223
+  },
+  {
+   "name": "Sting",
+   "debut": 1985,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "GB",
+   "popularity": 224
+  },
+  {
+   "name": "The Police",
+   "debut": 1978,
+   "members": 3,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "GB",
+   "popularity": 225
+  },
+  {
+   "name": "Dire Straits",
+   "debut": 1978,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "GB",
+   "popularity": 226
+  },
+  {
+   "name": "Bruce Springsteen",
+   "debut": 1973,
+   "members": 1,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 227
+  },
+  {
+   "name": "Billy Joel",
+   "debut": 1971,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 228
+  },
+  {
+   "name": "Tom Petty",
+   "debut": 1976,
+   "members": 1,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 229
+  },
+  {
+   "name": "Creedence Clearwater Revival",
+   "debut": 1968,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 230
+  },
+  {
+   "name": "The Beach Boys",
+   "debut": 1962,
+   "members": 5,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 231
+  },
+  {
+   "name": "The Doors",
+   "debut": 1967,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 232
+  },
+  {
+   "name": "Jimi Hendrix",
+   "debut": 1967,
+   "members": 1,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 233
+  },
+  {
+   "name": "Janis Joplin",
+   "debut": 1967,
+   "members": 1,
+   "gender": "female",
+   "genre": "Rock",
+   "country": "US",
+   "popularity": 234
+  },
+  {
+   "name": "Carole King",
+   "debut": 1971,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 235
+  },
+  {
+   "name": "Joni Mitchell",
+   "debut": 1968,
+   "members": 1,
+   "gender": "female",
+   "genre": "Folk",
+   "country": "CA",
+   "popularity": 236
+  },
+  {
+   "name": "Neil Young",
+   "debut": 1968,
+   "members": 1,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "CA",
+   "popularity": 237
+  },
+  {
+   "name": "Rush",
+   "debut": 1974,
+   "members": 3,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "CA",
+   "popularity": 238
+  },
+  {
+   "name": "The Tragically Hip",
+   "debut": 1989,
+   "members": 5,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "CA",
+   "popularity": 239
+  },
+  {
+   "name": "Alanis Morissette",
+   "debut": 1995,
+   "members": 1,
+   "gender": "female",
+   "genre": "Alternative",
+   "country": "CA",
+   "popularity": 240
+  },
+  {
+   "name": "Avril Lavigne",
+   "debut": 2002,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "CA",
+   "popularity": 241
+  },
+  {
+   "name": "Nickelback",
+   "debut": 2001,
+   "members": 4,
+   "gender": "male",
+   "genre": "Rock",
+   "country": "CA",
+   "popularity": 242
+  },
+  {
+   "name": "Hedley",
+   "debut": 2005,
+   "members": 4,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "CA",
+   "popularity": 243
+  },
+  {
+   "name": "Drake Milligan",
+   "debut": 2022,
+   "members": 1,
+   "gender": "male",
+   "genre": "Country",
+   "country": "US",
+   "popularity": 244
+  },
+  {
+   "name": "Noah Kahan",
+   "debut": 2019,
+   "members": 1,
+   "gender": "male",
+   "genre": "Folk",
+   "country": "US",
+   "popularity": 245
+  },
+  {
+   "name": "Benson Boone",
+   "debut": 2021,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 246
+  },
+  {
+   "name": "Teddy Swims",
+   "debut": 2023,
+   "members": 1,
+   "gender": "male",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 247
+  },
+  {
+   "name": "Tate McRae",
+   "debut": 2020,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "CA",
+   "popularity": 248
+  },
+  {
+   "name": "Gracie Abrams",
+   "debut": 2020,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 249
+  },
+  {
+   "name": "Chappell Roan",
+   "debut": 2023,
+   "members": 1,
+   "gender": "female",
+   "genre": "Pop",
+   "country": "US",
+   "popularity": 250
+  }
+ ]
+}

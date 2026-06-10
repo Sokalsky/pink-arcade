@@ -1,0 +1,131 @@
+/**
+ * Encore 🎤 — Spotle-style mystery artist game.
+ * The answer lives server-side (encore_games row); the client only ever gets
+ * per-guess feedback, so the attribute list can't be mined for the answer.
+ */
+import { Router } from 'express';
+import { readFileSync } from 'node:fs';
+import { authRequired } from '../auth.js';
+
+const DATA = JSON.parse(readFileSync(new URL('./artists.json', import.meta.url), 'utf8'));
+const ARTISTS = DATA.artists;
+const BY_KEY = new Map(ARTISTS.map((a) => [normalize(a.name), a]));
+const MAX_GUESSES = 10;
+
+const GENRE_FAMILIES = [
+  ['Rock', 'Alternative', 'Indie', 'Metal', 'Punk'],
+  ['Hip-Hop', 'R&B', 'Soul'],
+  ['Pop', 'K-Pop', 'Latin'],
+  ['Country', 'Folk', 'Reggae'],
+  ['Electronic'],
+  ['Jazz'],
+];
+function genreFamily(genre) {
+  return GENRE_FAMILIES.findIndex((f) => f.includes(genre));
+}
+
+function normalize(name) {
+  return String(name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9&+]/g, '');
+}
+
+/** Compare a guessed artist to the target. Mirrors Spotle's chip semantics. */
+export function compareArtists(guess, target) {
+  const num = (g, t, closeWithin) => ({
+    value: g,
+    state: g === t ? 'match' : (Math.abs(g - t) <= closeWithin ? 'close' : 'miss'),
+    dir: g === t ? null : (t > g ? 'up' : 'down'),
+  });
+  return {
+    name: guess.name,
+    debut: num(guess.debut, target.debut, 5),
+    members: num(guess.members, target.members, 1),
+    popularity: num(guess.popularity, target.popularity, 15),
+    gender: { value: guess.gender, state: guess.gender === target.gender ? 'match' : 'miss' },
+    genre: {
+      value: guess.genre,
+      state: guess.genre === target.genre ? 'match'
+        : (genreFamily(guess.genre) === genreFamily(target.genre) ? 'close' : 'miss'),
+    },
+    country: { value: guess.country, state: guess.country === target.country ? 'match' : 'miss' },
+    correct: normalize(guess.name) === normalize(target.name),
+  };
+}
+
+export function mountEncore({ hostApp, store }) {
+  const app = Router();
+
+  // The guessable pool (names only — no attributes).
+  app.get('/api/encore/artists', (req, res) => {
+    res.json({ artists: ARTISTS.map((a) => a.name), maxGuesses: MAX_GUESSES });
+  });
+
+  app.post('/api/encore/new', authRequired, async (req, res) => {
+    try {
+      const target = ARTISTS[Math.floor(Math.random() * ARTISTS.length)];
+      const game = await store.createEncoreGame(req.auth.uid, target.name);
+      res.json({ gameId: game.id, maxGuesses: MAX_GUESSES, totalArtists: ARTISTS.length });
+    } catch (e) {
+      console.error('[encore] new failed', e);
+      res.status(500).json({ error: 'Could not start a game' });
+    }
+  });
+
+  app.post('/api/encore/guess', authRequired, async (req, res) => {
+    try {
+      const { gameId, name } = req.body || {};
+      const game = await store.getEncoreGame(Number(gameId), req.auth.uid);
+      if (!game) return res.status(404).json({ error: 'No such game.' });
+      if (game.status !== 'playing') return res.status(409).json({ error: 'Game is over.' });
+      const guess = BY_KEY.get(normalize(name));
+      if (!guess) return res.status(400).json({ error: 'Pick an artist from the list.' });
+      const target = BY_KEY.get(normalize(game.artist_key));
+      const guesses = Array.isArray(game.guesses) ? game.guesses : [];
+      if (guesses.some((g) => normalize(g.name) === normalize(guess.name))) {
+        return res.status(409).json({ error: 'Already guessed that one.' });
+      }
+      const feedback = compareArtists(guess, target);
+      guesses.push(feedback);
+      const won = feedback.correct;
+      const lost = !won && guesses.length >= MAX_GUESSES;
+      await store.updateEncoreGame(game.id, {
+        guesses,
+        status: won || lost ? 'finished' : 'playing',
+        won,
+      });
+      res.json({
+        feedback,
+        guessNumber: guesses.length,
+        maxGuesses: MAX_GUESSES,
+        gameOver: won || lost,
+        won,
+        target: won || lost ? {
+          name: target.name, debut: target.debut, members: target.members,
+          gender: target.gender, genre: target.genre, country: target.country,
+          popularity: target.popularity,
+        } : undefined,
+      });
+    } catch (e) {
+      console.error('[encore] guess failed', e);
+      res.status(500).json({ error: 'Guess failed' });
+    }
+  });
+
+  app.get('/api/encore/current', authRequired, async (req, res) => {
+    const game = await store.getCurrentEncoreGame(req.auth.uid);
+    if (!game) return res.json({ game: null });
+    res.json({
+      game: {
+        gameId: game.id,
+        guesses: game.guesses || [],
+        maxGuesses: MAX_GUESSES,
+      },
+    });
+  });
+
+  app.get('/api/encore/stats', authRequired, async (req, res) => {
+    res.json(await store.encoreStats(req.auth.uid));
+  });
+
+  hostApp.use(app);
+}

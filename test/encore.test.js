@@ -1,0 +1,119 @@
+/**
+ * Encore: feedback semantics (unit) + full win and loss flows over HTTP
+ * with games logged to the shared DB.
+ */
+import test from 'node:test';
+import assert from 'node:assert';
+import { newDb } from 'pg-mem';
+import { compareArtists } from '../server/encore/encore.js';
+import { main } from '../server/index.js';
+
+test('compareArtists chip semantics', () => {
+  const target = { name: 'Coldplay', debut: 2000, members: 4, popularity: 16, gender: 'male', genre: 'Alternative', country: 'GB' };
+  const guess = { name: 'Radiohead', debut: 1993, members: 5, popularity: 81, gender: 'male', genre: 'Alternative', country: 'GB' };
+  const fb = compareArtists(guess, target);
+  assert.strictEqual(fb.correct, false);
+  assert.strictEqual(fb.debut.state, 'miss');       // 7 years off
+  assert.strictEqual(fb.debut.dir, 'up');           // target debuted later
+  assert.strictEqual(fb.members.state, 'close');    // off by one
+  assert.strictEqual(fb.members.dir, 'down');       // target has fewer
+  assert.strictEqual(fb.popularity.state, 'miss');
+  assert.strictEqual(fb.popularity.dir, 'down');    // target ranks better (lower number)
+  assert.strictEqual(fb.gender.state, 'match');
+  assert.strictEqual(fb.genre.state, 'match');
+  assert.strictEqual(fb.country.state, 'match');
+
+  const cross = compareArtists(
+    { name: 'Metallica', debut: 1983, members: 4, popularity: 70, gender: 'male', genre: 'Metal', country: 'US' },
+    target
+  );
+  assert.strictEqual(cross.genre.state, 'close', 'Metal and Alternative share the rock family');
+  assert.strictEqual(cross.members.state, 'match');
+  assert.strictEqual(cross.country.state, 'miss');
+
+  const self = compareArtists(target, target);
+  assert.strictEqual(self.correct, true);
+  for (const k of ['debut', 'members', 'popularity', 'gender', 'genre', 'country']) {
+    assert.strictEqual(self[k].state, 'match', k);
+  }
+});
+
+test('encore: full win and loss flows over HTTP', { timeout: 60000 }, async (t) => {
+  const mem = newDb();
+  const { Pool } = mem.adapters.createPg();
+  const pool = new Pool();
+  const { server, io, rooms } = await main({ pool, port: 0 });
+  const base = 'http://127.0.0.1:' + server.address().port;
+  t.after(() => { rooms.shutdown(); io.close(); server.close(); });
+
+  const reg = await fetch(base + '/api/register', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'music_max', password: 'hunter22' }),
+  }).then((r) => r.json());
+  const api = (path, body) => fetch(base + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + reg.token },
+    body: body ? JSON.stringify(body) : undefined,
+  }).then(async (r) => ({ status: r.status, body: await r.json() }));
+
+  // pool list requires no auth; guessing requires login
+  const list = await fetch(base + '/api/encore/artists').then((r) => r.json());
+  assert.ok(list.artists.length >= 200, 'artist pool loaded: ' + list.artists.length);
+  let r = await fetch(base + '/api/encore/new', { method: 'POST' });
+  assert.strictEqual(r.status, 401, 'new game requires login');
+
+  // hub lists encore
+  const games = await fetch(base + '/api/games-list').then((x) => x.json());
+  assert.ok(games.games.some((g) => g.id === 'encore'), 'hub card present');
+
+  // ---------- WIN flow: brute-force by elimination using feedback ----------
+  let g = await api('/api/encore/new', {});
+  assert.strictEqual(g.status, 200);
+  let gameId = g.body.gameId;
+  // resume returns the same game
+  const cur = await api('/api/encore/current');
+  assert.strictEqual(cur.body.game.gameId, gameId);
+
+  // cheat-free strategy is hard in 10; for the test, walk the pool until the
+  // server says game over (win or loss both exercise the flow), then assert
+  // consistency of the reported state.
+  let over = false, won = false, guessNum = 0, lastTarget = null;
+  for (const name of list.artists) {
+    const res = await api('/api/encore/guess', { gameId, name });
+    assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+    guessNum = res.body.guessNumber;
+    if (res.body.gameOver) { over = true; won = res.body.won; lastTarget = res.body.target; break; }
+  }
+  assert.ok(over, 'game reached an end state');
+  assert.ok(lastTarget && lastTarget.name, 'target revealed at end');
+  assert.ok(guessNum <= 10, 'never exceeds 10 guesses');
+  if (won) assert.ok(guessNum >= 1);
+
+  // game over: further guesses rejected
+  r = await api('/api/encore/guess', { gameId, name: list.artists[0] });
+  assert.strictEqual(r.status, 409);
+
+  // duplicate-guess rejection on a fresh game
+  g = await api('/api/encore/new', {});
+  gameId = g.body.gameId;
+  const first = await api('/api/encore/guess', { gameId, name: list.artists[0] });
+  if (!first.body.gameOver) {
+    const dup = await api('/api/encore/guess', { gameId, name: list.artists[0] });
+    assert.strictEqual(dup.status, 409, 'duplicate guess rejected');
+  }
+  const junk = await api('/api/encore/guess', { gameId, name: 'Not A Real Artist' });
+  assert.strictEqual(junk.status, 400);
+
+  // stats reflect at least the finished game
+  const stats = await api('/api/encore/stats');
+  assert.ok(stats.body.games >= 1, 'finished games counted: ' + JSON.stringify(stats.body));
+
+  // DB row exists with guesses logged
+  const rows = await pool.query('SELECT status, won, guesses FROM encore_games ORDER BY id');
+  assert.ok(rows.rows.length >= 2);
+  const finished = rows.rows.find((x) => x.status === 'finished');
+  assert.ok(finished, 'finished game persisted');
+  const guesses = typeof finished.guesses === 'string' ? JSON.parse(finished.guesses) : finished.guesses;
+  assert.ok(Array.isArray(guesses) && guesses.length >= 1, 'guess feedback persisted');
+  assert.ok(guesses[0].debut && guesses[0].genre, 'feedback rows have chip data');
+});

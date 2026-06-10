@@ -18,6 +18,7 @@ import { RoomManager } from './euchre/rooms.js';
 import { createPresence } from './presence.js';
 import { mountBugger } from './bugger/bugger.js';
 import { mountFilm } from './film/film.js';
+import { mountEncore } from './encore/encore.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -177,12 +178,16 @@ export async function main(opts = {}) {
   // ---------- Ms. Wheeler's Movie Grid (solo, REST only) ----------
   mountFilm({ hostApp: app, pool });
 
+  // ---------- Encore: mystery artist guesser (solo, REST only) ----------
+  mountEncore({ hostApp: app, store });
+
   registerHubRoutes(app, { store, presence, euchreRooms: rooms });
 
   // SPA-ish fallbacks so /euchre and /bugger (no trailing slash) work
   app.get('/euchre', (req, res) => res.redirect('/euchre/'));
   app.get('/bugger', (req, res) => res.redirect('/bugger/'));
   app.get('/film', (req, res) => res.redirect('/film/'));
+  app.get('/artist', (req, res) => res.redirect('/artist/'));
 
   const port = opts.port != null ? opts.port : (process.env.PORT || 3000);
   server.listen(port, () => console.log("🌸 Izzy's Game listening on :" + port));

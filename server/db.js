@@ -65,6 +65,16 @@ CREATE TABLE IF NOT EXISTS friendships (
   responded_at TIMESTAMPTZ,
   UNIQUE (requester_id, addressee_id)
 );
+CREATE TABLE IF NOT EXISTS encore_games (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id),
+  artist_key TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'playing',
+  won BOOLEAN NOT NULL DEFAULT FALSE,
+  guesses JSONB NOT NULL DEFAULT '[]',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  finished_at TIMESTAMPTZ
+);
 CREATE TABLE IF NOT EXISTS game_invites (
   id SERIAL PRIMARY KEY,
   from_user_id INT NOT NULL REFERENCES users(id),
@@ -198,6 +208,48 @@ export function createPgStore(pool) {
       return Object.assign({}, games[0], { events: ev.rows });
     },
 
+    // ---------- encore (mystery artist) ----------
+    async createEncoreGame(userId, artistKey) {
+      const r = await q(
+        'INSERT INTO encore_games (user_id, artist_key) VALUES ($1, $2) RETURNING id',
+        [userId, artistKey]
+      );
+      return { id: r.rows[0].id };
+    },
+    async getEncoreGame(id, userId) {
+      const r = await q('SELECT * FROM encore_games WHERE id = $1 AND user_id = $2', [id, userId]);
+      return r.rows[0] || null;
+    },
+    async getCurrentEncoreGame(userId) {
+      const r = await q(
+        "SELECT * FROM encore_games WHERE user_id = $1 AND status = 'playing' ORDER BY id DESC LIMIT 1",
+        [userId]
+      );
+      return r.rows[0] || null;
+    },
+    async updateEncoreGame(id, { guesses, status, won }) {
+      await q(
+        `UPDATE encore_games SET guesses = $2, status = $3, won = $4,
+         finished_at = CASE WHEN $3 = 'finished' THEN now() ELSE finished_at END
+         WHERE id = $1`,
+        [id, JSON.stringify(guesses), status, won]
+      );
+    },
+    async encoreStats(userId) {
+      const r = await q(
+        `SELECT COUNT(*) FILTER (WHERE status = 'finished') AS games,
+                COUNT(*) FILTER (WHERE won) AS wins
+         FROM encore_games WHERE user_id = $1`, [userId]
+      ).catch(() => null);
+      if (r && r.rows[0]) {
+        return { games: Number(r.rows[0].games), wins: Number(r.rows[0].wins) };
+      }
+      // pg-mem lacks FILTER — fall back to plain counting
+      const all = await q("SELECT status, won FROM encore_games WHERE user_id = $1", [userId]);
+      const fin = all.rows.filter((x) => x.status === 'finished');
+      return { games: fin.length, wins: fin.filter((x) => x.won).length };
+    },
+
     // ---------- euchre game-state persistence (pause/resume, restarts) ----------
     async saveEuchreState(roomCode, gameId, state) {
       await q(
@@ -318,7 +370,8 @@ export function createMemStore() {
   const friendships = [];
   const invites = [];
   const euchreStates = new Map();
-  let userId = 0, gameId = 0, friendshipId = 0, inviteId = 0;
+  const encoreGames = [];
+  let userId = 0, gameId = 0, friendshipId = 0, inviteId = 0, encoreId = 0;
   return {
     kind: 'memory',
     async init() {},
@@ -395,6 +448,24 @@ export function createMemStore() {
         players: gamePlayers.filter((p) => p.game_id === id),
         events: gameEvents.filter((e) => e.game_id === id).sort((a, b) => a.seq - b.seq),
       });
+    },
+
+    async createEncoreGame(userId, artistKey) {
+      const g = { id: ++encoreId, user_id: userId, artist_key: artistKey, status: 'playing', won: false, guesses: [], created_at: new Date(), finished_at: null };
+      encoreGames.push(g);
+      return { id: g.id };
+    },
+    async getEncoreGame(id, userId) { return encoreGames.find((g) => g.id === id && g.user_id === userId) || null; },
+    async getCurrentEncoreGame(userId) {
+      return encoreGames.filter((g) => g.user_id === userId && g.status === 'playing').pop() || null;
+    },
+    async updateEncoreGame(id, { guesses, status, won }) {
+      const g = encoreGames.find((x) => x.id === id);
+      if (g) { g.guesses = guesses; g.status = status; g.won = won; if (status === 'finished') g.finished_at = new Date(); }
+    },
+    async encoreStats(userId) {
+      const fin = encoreGames.filter((g) => g.user_id === userId && g.status === 'finished');
+      return { games: fin.length, wins: fin.filter((g) => g.won).length };
     },
 
     async saveEuchreState(roomCode, gid, state) { euchreStates.set(roomCode, { room_code: roomCode, game_id: gid, state, updated_at: new Date() }); },

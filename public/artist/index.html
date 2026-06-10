@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>if(!localStorage.getItem("arcade_token"))location.href="/";</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Encore 🎤</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎤</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header id="topbar">
+  <a class="brand" href="/" title="Back to Izzy’s Game">🌸 Izzy’s Game <span class="brand-sub">· Encore</span></a>
+  <nav>
+    <span id="stats-chip"></span>
+    <button class="navbtn" id="btn-theme" title="Toggle dark mode">🌙</button>
+  </nav>
+</header>
+
+<main>
+  <section class="panel game-panel">
+    <div class="game-head">
+      <h1>🎤 Encore</h1>
+      <p class="tagline">Guess the mystery artist. Chips show how close you are — <span class="chipdemo match">match</span> <span class="chipdemo close">close</span> <span class="chipdemo miss">miss</span>, arrows point toward the answer.</p>
+    </div>
+
+    <div id="guess-count" class="guess-count"></div>
+
+    <div class="guess-box">
+      <input id="guess-input" placeholder="Type an artist…" autocomplete="off" spellcheck="false">
+      <div id="suggestions" class="suggestions hidden"></div>
+    </div>
+
+    <div id="board"></div>
+
+    <div id="endgame" class="endgame hidden">
+      <h2 id="end-title"></h2>
+      <div id="end-target"></div>
+      <button class="btn primary big" id="btn-again">Play again</button>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

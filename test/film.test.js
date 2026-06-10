@@ -15,7 +15,7 @@ test('movie grid: seed mode serves puzzles; writes need login', { timeout: 60000
 
   // hub lists three games now
   const games = await fetch(base + '/api/games-list').then((r) => r.json());
-  assert.deepStrictEqual(games.games.map((g) => g.id), ['euchre', 'film', 'bugger']);
+  assert.deepStrictEqual(games.games.map((g) => g.id), ['euchre', 'film', 'encore', 'bugger']);
 
   // static client served with arcade patches
   const html = await fetch(base + '/film/').then((r) => r.text());

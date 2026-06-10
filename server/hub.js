@@ -24,6 +24,14 @@ export const GAMES = [
     blurb: 'Sort 16 scattered clues into rows to unlock four movies — then crack the fifth one linking them all.',
   },
   {
+    id: 'encore',
+    name: 'Encore',
+    emoji: '🎤',
+    path: '/artist/',
+    players: 'Solo guesser',
+    blurb: 'Guess the mystery music artist in 10 tries — every guess reveals how close you are on debut, members, genre, and more.',
+  },
+  {
     id: 'bugger',
     name: 'Bugger Bridge',
     emoji: '🌉',
