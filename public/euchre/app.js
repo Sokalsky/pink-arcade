@@ -1,5 +1,5 @@
 'use strict';
-/* Pink Euchre client. Renders everything from server state — the server is
+/* Euchre client. Renders everything from server state — the server is
  * authoritative; this file is presentation + input only. */
 
 const $ = (sel) => document.querySelector(sel);

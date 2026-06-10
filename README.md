@@ -6,7 +6,7 @@ game, shared accounts, and one Postgres database.
 | Route | What |
 |---|---|
 | `/` | Hub: login/register, game picker, cross-game profile, leaderboards |
-| `/euchre/` | **Pink Euchre** — trick-taking for 2–4 humans + bots (socket namespace `/euchre`) |
+| `/euchre/` | **Euchre** — trick-taking for 2–4 humans + bots (socket namespace `/euchre`) |
 | `/bugger/` | **Bugger Bridge** — Oh-Hell variant with the learning AI (socket namespace `/bugger`) |
 
 ## How it fits together

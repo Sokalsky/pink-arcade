@@ -8,7 +8,7 @@ import { query as bbQuery } from './bugger/db.js';
 export const GAMES = [
   {
     id: 'euchre',
-    name: 'Pink Euchre',
+    name: 'Euchre',
     emoji: '🃏',
     path: '/euchre/',
     players: '2–4 players + bots',

@@ -1,7 +1,7 @@
 /**
  * 🌸 Pink Arcade — one server for the whole game site.
  *   /            hub menu (login, game picker, profile, leaderboards)
- *   /euchre/     Pink Euchre        (socket namespace /euchre)
+ *   /euchre/     Euchre             (socket namespace /euchre)
  *   /bugger/     Bugger Bridge      (socket namespace /bugger)
  * One Postgres database: shared users, euchre_* tables, untouched BB tables.
  */
