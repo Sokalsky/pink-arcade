@@ -103,39 +103,53 @@ async function musicbrainzFacts(name) {
 }
 
 // ---------- discovery ----------
-async function discover() {
-  const byId = new Map(); // deezer id -> {artist, genre|null}
-  const add = (a, genre) => {
-    if (!a || !a.id || !a.name) return;
-    const existing = byId.get(a.id);
-    if (existing) { if (!existing.genre && genre) existing.genre = genre; return; }
-    byId.set(a.id, { id: a.id, name: a.name, fans: a.nb_fan || 0, picture: a.picture_medium || '', genre: genre || null });
+// Deezer's per-genre charts all return the same global list, so discovery is
+// a breadth-first crawl: seed with the global chart + the curated names
+// (resolved via search), then expand through related-artists, keeping anyone
+// above the fan threshold. Genre comes from each artist's albums later.
+async function discover(seedNames) {
+  const byId = new Map();
+  const queue = [];
+  const visit = (a) => {
+    if (!a || !a.id || !a.name || byId.has(a.id)) return;
+    const fans = a.nb_fan || 0;
+    if (fans && fans < MIN_FANS) return;
+    byId.set(a.id, { id: a.id, name: a.name, fans, picture: a.picture_medium || '', genre: null });
+    queue.push(a.id);
   };
 
-  const genres = await dz('/genre');
-  const usableGenres = (genres.data || [])
-    .map((g) => ({ id: g.id, game: mapDeezerGenre(g.name), name: g.name }))
-    .filter((g) => g.game && g.id !== 0);
-  console.log('Deezer genres in play:', usableGenres.map((g) => g.name + '->' + g.game).join(', '));
-
-  for (const g of usableGenres) {
-    const top = await dz('/genre/' + g.id + '/artists');
-    for (const a of top.data || []) add(a, g.game);
-    console.log('after genre ' + g.name + ': ' + byId.size);
-  }
   const chart = await dz('/chart/0/artists?limit=100');
-  for (const a of chart.data || []) add(a, null);
+  for (const a of chart.data || []) visit(a);
+  console.log('seeded from global chart: ' + byId.size);
 
-  // Expansion: related artists of the current top names (one hop).
-  const seedsForExpansion = [...byId.values()].sort((x, y) => y.fans - x.fans).slice(0, 250);
-  for (const s of seedsForExpansion) {
-    const rel = await dz('/artist/' + s.id + '/related?limit=20');
-    for (const a of rel.data || []) {
-      if ((a.nb_fan || 0) >= MIN_FANS) add(a, null);
-    }
+  for (const name of seedNames) {
+    const s = await dz('/search/artist?q=' + encodeURIComponent(name) + '&limit=3');
+    const exact = (s.data || []).find((a) => a.name.toLowerCase() === name.toLowerCase());
+    if (exact) visit(exact);
   }
-  console.log('after related expansion: ' + byId.size);
+  console.log('after curated seeds: ' + byId.size);
+
+  let hops = 0;
+  while (queue.length && byId.size < Math.round(MAX_POOL * 1.4)) {
+    const id = queue.shift();
+    const rel = await dz('/artist/' + id + '/related?limit=25');
+    for (const a of rel.data || []) visit(a);
+    hops += 1;
+    if (hops % 50 === 0) console.log('  crawled ' + hops + ' artists, pool: ' + byId.size);
+  }
+  console.log('discovery complete: ' + byId.size + ' artists (' + hops + ' related lookups)');
   return [...byId.values()];
+}
+
+// genre-id -> game genre cache (one /genre/{id} lookup per unknown id)
+const genreCache = new Map();
+async function gameGenreForId(gid) {
+  if (!gid || gid <= 0) return null;
+  if (genreCache.has(gid)) return genreCache.get(gid);
+  const gd = await dz('/genre/' + gid);
+  const mapped = mapDeezerGenre(gd && gd.name);
+  genreCache.set(gid, mapped);
+  return mapped;
 }
 
 // ---------- main ----------
@@ -145,9 +159,9 @@ const seed = JSON.parse(readFileSync(new URL('../server/encore/artists.json', im
 const seedByName = new Map(seed.map((a) => [a.name.toLowerCase(), a]));
 
 console.log('Discovering artists on Deezer (min fans ' + MIN_FANS + ')…');
-let found = await discover();
+let found = await discover(seed.map((s) => s.name));
 
-// fans can be missing on genre-chart entries — backfill from artist detail
+// chart entries sometimes omit nb_fan — backfill those few
 for (const a of found) {
   if (!a.fans) {
     const detail = await dz('/artist/' + a.id);
@@ -174,11 +188,10 @@ for (const a of found) {
     const items = (albums && albums.data) || [];
     const years = items.map((x) => Number(String(x.release_date || '').slice(0, 4))).filter((y) => y > 1900);
     if (!debut && years.length) debut = Math.min(...years);
-    if (!genre && items.length) {
-      const gid = items[0].genre_id;
-      if (gid > 0) {
-        const gd = await dz('/genre/' + gid);
-        genre = mapDeezerGenre(gd && gd.name);
+    if (!genre) {
+      for (const item of items.slice(0, 3)) {
+        genre = await gameGenreForId(item.genre_id);
+        if (genre) break;
       }
     }
   }
