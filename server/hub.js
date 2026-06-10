@@ -16,6 +16,14 @@ export const GAMES = [
     blurb: 'Classic trick-taking. Bowers, going alone, stick the dealer. First team to 10.',
   },
   {
+    id: 'film',
+    name: "Ms. Wheeler's Movie Grid",
+    emoji: '🎬',
+    path: '/film/',
+    players: 'Solo puzzle',
+    blurb: 'Sort 16 scattered clues into rows to unlock four movies — then crack the fifth one linking them all.',
+  },
+  {
     id: 'bugger',
     name: 'Bugger Bridge',
     emoji: '🌉',

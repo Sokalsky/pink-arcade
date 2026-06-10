@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script>if(!localStorage.getItem("arcade_token"))location.href="/";</script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111111">
+    <title>Movie Library - Ms. Wheeler's Movie Grid</title>
+    <script>
+      try {
+        if (window.localStorage.getItem("ms-wheelers-movie-grid:theme") === "pink") {
+          document.documentElement.dataset.theme = "pink";
+        }
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="styles.css?v=difficulty-autocomplete-1">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand brand-link" href="/" aria-label="Ms. Wheeler's Movie Grid home">
+          <span class="brand-mark" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </span>
+          <span class="brand-text">Ms. Wheeler's Movie Grid</span>
+        </a>
+
+        <nav class="top-actions" aria-label="Library actions">
+          <label class="theme-switch">
+            <span class="theme-switch-label">Color mode</span>
+            <input class="theme-toggle-input" type="checkbox" checked>
+            <span class="theme-switch-track" aria-hidden="true">
+              <span class="theme-switch-thumb"></span>
+            </span>
+            <span class="theme-switch-value" data-theme-mode-label>Dark</span>
+          </label>
+          <a class="nav-link" href="index.html">Puzzle</a>
+          <a class="nav-link" href="/">← Arcade</a>
+        </nav>
+      </header>
+
+      <main class="library-layout">
+        <section class="hero-panel">
+          <div class="puzzle-kicker">
+            <span>Database</span>
+            <span class="puzzle-number" id="databaseStatus">Checking</span>
+          </div>
+          <div class="title-row">
+            <div class="grid-icon" aria-hidden="true">
+              <span></span><span></span><span></span>
+              <span></span><span></span><span></span>
+              <span></span><span></span><span></span>
+            </div>
+            <div>
+              <h1>Movie Library</h1>
+              <p id="puzzleMeta">Paste watched movies now. Build puzzle tools next.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="library-panel" aria-labelledby="importTitle">
+          <div>
+            <p class="section-label">Import</p>
+            <h2 id="importTitle">Watched movies</h2>
+          </div>
+
+          <form id="importForm" class="import-form">
+            <label for="movieText">One movie per line. Years are optional.</label>
+            <textarea id="movieText" rows="12" placeholder="The Matrix (1999)&#10;Goodfellas (1990)&#10;Spirited Away (2001)"></textarea>
+
+            <label for="importToken">Import token, if configured</label>
+            <input id="importToken" type="password" autocomplete="off" placeholder="Optional">
+
+            <div class="form-actions">
+              <button class="text-button" type="submit">Upload Movies</button>
+              <p class="guess-feedback" id="importFeedback" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
+
+        <section class="library-panel" aria-labelledby="clueToolsTitle">
+          <div>
+            <p class="section-label">Puzzle Data</p>
+            <h2 id="clueToolsTitle">Clues</h2>
+          </div>
+
+          <div class="form-actions">
+            <button class="text-button" id="buildCluesButton" type="button">Build Clues</button>
+            <p class="guess-feedback" id="clueFeedback" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <section class="library-panel" aria-labelledby="puzzleBankTitle">
+          <div class="answer-header">
+            <div>
+              <p class="section-label">Generated</p>
+              <h2 id="puzzleBankTitle">0 puzzles</h2>
+            </div>
+            <button class="text-button" id="generatePuzzleBankButton" type="button">Generate 150</button>
+          </div>
+
+          <p class="guess-feedback" id="puzzleFeedback" role="status" aria-live="polite"></p>
+          <div class="movie-table" id="puzzleList" aria-live="polite"></div>
+        </section>
+
+        <section class="library-panel" aria-labelledby="libraryTitle">
+          <div class="answer-header">
+            <div>
+              <p class="section-label">Stored</p>
+              <h2 id="libraryTitle">0 movies</h2>
+            </div>
+            <button class="text-button" id="refreshButton" type="button">Refresh</button>
+          </div>
+
+          <div class="movie-table" id="movieTable" aria-live="polite"></div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="theme.js?v=difficulty-autocomplete-1"></script>
+    <script type="module" src="library.js?v=difficulty-autocomplete-1"></script>
+  </body>
+</html>

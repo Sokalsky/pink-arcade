@@ -17,13 +17,14 @@ import { registerEuchreRoutes } from './euchre/routes.js';
 import { RoomManager } from './euchre/rooms.js';
 import { createPresence } from './presence.js';
 import { mountBugger } from './bugger/bugger.js';
+import { mountFilm } from './film/film.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export async function main(opts = {}) {
   const { store, pool } = await createStore(opts.pool);
   const app = express();
-  app.use(express.json());
+  app.use(express.json({ limit: '5mb' })); // movie-grid clue imports can be large
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
   registerAuthRoutes(app, store);
@@ -173,11 +174,15 @@ export async function main(opts = {}) {
   presence.register(buggerNsp);
   await mountBugger({ hostApp: app, namespace: buggerNsp });
 
+  // ---------- Ms. Wheeler's Movie Grid (solo, REST only) ----------
+  mountFilm({ hostApp: app, pool });
+
   registerHubRoutes(app, { store, presence, euchreRooms: rooms });
 
   // SPA-ish fallbacks so /euchre and /bugger (no trailing slash) work
   app.get('/euchre', (req, res) => res.redirect('/euchre/'));
   app.get('/bugger', (req, res) => res.redirect('/bugger/'));
+  app.get('/film', (req, res) => res.redirect('/film/'));
 
   const port = opts.port != null ? opts.port : (process.env.PORT || 3000);
   server.listen(port, () => console.log("🌸 Izzy's Game listening on :" + port));

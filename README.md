@@ -8,6 +8,7 @@ game, shared accounts, and one Postgres database.
 | `/` | Hub: login/register, game picker, cross-game profile, leaderboards |
 | `/euchre/` | **Euchre** — trick-taking for 2–4 humans + bots (socket namespace `/euchre`) |
 | `/bugger/` | **Bugger Bridge** — Oh-Hell variant with the learning AI (socket namespace `/bugger`) |
+| `/film/` | **Ms. Wheeler's Movie Grid** — solo movie puzzle (REST only, tables `movies`, `puzzles`, `puzzle_*`, `movie_clues`) |
 
 ## How it fits together
 
@@ -92,6 +93,20 @@ public/
 client-bb/        BB React source — npm run build:bb to rebuild public/bugger
 test/
 ```
+
+## Movie Grid notes
+
+- Gameplay works with or without the database: with no rows it falls back to the
+  seed file `public/film/data/puzzles.json`; with a clue bank it generates fresh
+  puzzles and tracks play history/solves.
+- The Library admin page (`/film/library.html`) and all import/enrich endpoints
+  require a site login (plus `x-import-token` if `IMPORT_TOKEN` is set).
+- Actor headshot / metadata enrichment uses `TMDB_API_KEY` or
+  `TMDB_READ_ACCESS_TOKEN` env vars if you set them on the Railway service.
+- **If your old FilmGame deployment has an imported clue bank**, its data lives
+  in that project's Postgres. Either re-import via the Library page, or pg_dump
+  the `movies`, `puzzles`, `puzzle_plays`, `puzzle_solves`, `movie_clues` tables
+  into the arcade database before deleting the old project.
 
 ## Adding the next game
 

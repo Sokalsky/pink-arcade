@@ -9,7 +9,7 @@
     "dev": "node server/index.js",
     "build": "npm run build:bb",
     "build:bb": "cd client-bb && npm install && npm run build && node copy-dist.js",
-    "test": "node --test --test-force-exit test/engine.test.js test/integration.test.js test/bugger.test.js test/social.test.js test/client.test.js"
+    "test": "node --test --test-force-exit test/engine.test.js test/integration.test.js test/bugger.test.js test/film.test.js test/social.test.js test/client.test.js"
   },
   "engines": { "node": ">=18" },
   "dependencies": {

@@ -1,0 +1,279 @@
+{
+  "puzzles": [
+    {
+      "id": "seed-001",
+      "number": 1,
+      "mode": "Original",
+      "title": "Movie Grid #001",
+      "theme": "One actor from each row also appears in the linked movie.",
+      "difficulty": "Medium",
+      "spineColumn": 3,
+      "rows": [
+        {
+          "id": "seed-001-row-1",
+          "answer": "Oppenheimer",
+          "tiles": [
+            {
+              "hints": ["Los Alamos", "The Manhattan Project", "Desert laboratory"]
+            },
+            {
+              "hints": ["Trinity test", "Gadget countdown", "New Mexico blast"]
+            },
+            {
+              "hints": ["Black-and-white hearing", "AEC testimony", "Security clearance fight"]
+            },
+            {
+              "hints": ["Florence Pugh", "Jean Tatlock", "Princess Irulan"],
+              "type": "actor"
+            }
+          ]
+        },
+        {
+          "id": "seed-001-row-2",
+          "answer": "Little Women",
+          "tiles": [
+            {
+              "hints": ["March sisters", "Meg, Jo, Beth, Amy", "Civil War household"]
+            },
+            {
+              "hints": ["Ink-stained attic", "Jo's manuscript", "Publisher meeting"]
+            },
+            {
+              "hints": ["Laurie next door", "Aunt March", "Concord, Massachusetts"]
+            },
+            {
+              "hints": ["Timothee Chalamet", "Theodore Laurence", "Paul Atreides"],
+              "type": "actor"
+            }
+          ]
+        },
+        {
+          "id": "seed-001-row-3",
+          "answer": "Elvis",
+          "tiles": [
+            {
+              "hints": ["Graceland", "Memphis mansion", "Jungle Room"]
+            },
+            {
+              "hints": ["Baz Luhrmann", "Maximalist biopic", "Split-screen spectacle"],
+              "type": "director"
+            },
+            {
+              "hints": ["Colonel Parker", "Snowman manager", "Carnival pitchman"]
+            },
+            {
+              "hints": ["Austin Butler", "The King's jumpsuits", "Feyd-Rautha"],
+              "type": "actor"
+            }
+          ]
+        },
+        {
+          "id": "seed-001-row-4",
+          "answer": "Mission: Impossible - Dead Reckoning",
+          "tiles": [
+            {
+              "hints": ["The Entity", "Rogue AI", "Digital villain"]
+            },
+            {
+              "hints": ["Venice bridge", "Orient Express", "Key halves"]
+            },
+            {
+              "hints": ["Motorbike cliff jump", "Ethan Hunt", "Runaway train roof"]
+            },
+            {
+              "hints": ["Rebecca Ferguson", "Ilsa Faust", "Lady Jessica"],
+              "type": "actor"
+            }
+          ]
+        }
+      ],
+      "spine": {
+        "id": "seed-001-spine",
+        "answer": "Dune: Part Two"
+      }
+    },
+    {
+      "id": "seed-002",
+      "number": 2,
+      "mode": "Original",
+      "title": "Movie Grid #002",
+      "theme": "The linked answer shares performers with every row.",
+      "difficulty": "Medium-Hard",
+      "spineColumn": 3,
+      "rows": [
+        {
+          "id": "seed-002-row-1",
+          "answer": "The Nice Guys",
+          "tiles": [
+            {
+              "hints": ["1970s Los Angeles", "Smog and neon", "Holland March case"]
+            },
+            {
+              "hints": ["Brass knuckles investigator", "Jackson Healy", "Hired muscle"]
+            },
+            {
+              "hints": ["Shane Black", "Buddy mystery", "Porn expo clue"],
+              "type": "director"
+            },
+            {
+              "hints": ["Ryan Gosling", "Holland March", "Beach-off energy"],
+              "type": "actor"
+            }
+          ]
+        },
+        {
+          "id": "seed-002-row-2",
+          "answer": "I, Tonya",
+          "tiles": [
+            {
+              "hints": ["Triple axel", "Figure skating biopic", "Portland rink"]
+            },
+            {
+              "hints": ["Knee attack", "Olympic scandal", "Lillehammer fallout"]
+            },
+            {
+              "hints": ["Mockumentary interviews", "Unreliable memory", "Fourth-wall testimony"]
+            },
+            {
+              "hints": ["Margot Robbie", "Tonya Harding", "Stereotypical Barbie"],
+              "type": "actor"
+            }
+          ]
+        },
+        {
+          "id": "seed-002-row-3",
+          "answer": "Elf",
+          "tiles": [
+            {
+              "hints": ["North Pole mailroom", "Candy cane forest", "Buddy's origin"]
+            },
+            {
+              "hints": ["World's best coffee", "Maple syrup pasta", "Escalator trouble"]
+            },
+            {
+              "hints": ["Department store singing", "Jovie", "Christmas Eve duet"]
+            },
+            {
+              "hints": ["Will Ferrell", "Buddy", "Mattel CEO"],
+              "type": "actor"
+            }
+          ]
+        },
+        {
+          "id": "seed-002-row-4",
+          "answer": "Scott Pilgrim vs. the World",
+          "tiles": [
+            {
+              "hints": ["Seven evil exes", "League showdown", "Boss-fight dating life"]
+            },
+            {
+              "hints": ["Toronto bands", "Sex Bob-Omb", "Battle of the bands"]
+            },
+            {
+              "hints": ["Ramona Flowers", "Subspace highway", "Dyed hair trail"]
+            },
+            {
+              "hints": ["Michael Cera", "Scott Pilgrim", "Allan doll"],
+              "type": "actor"
+            }
+          ]
+        }
+      ],
+      "spine": {
+        "id": "seed-002-spine",
+        "answer": "Barbie"
+      }
+    },
+    {
+      "id": "seed-003",
+      "number": 3,
+      "mode": "Original",
+      "title": "Movie Grid #003",
+      "theme": "A shared ensemble reveals the linked movie.",
+      "difficulty": "Hard",
+      "spineColumn": 3,
+      "rows": [
+        {
+          "id": "seed-003-row-1",
+          "answer": "Star Wars: The Last Jedi",
+          "tiles": [
+            {
+              "hints": ["Crait salt flats", "Red mineral trails", "Final Resistance stand"]
+            },
+            {
+              "hints": ["Porgs", "Ahch-To caretakers", "Chewie's cockpit passenger"]
+            },
+            {
+              "hints": ["Rian Johnson", "Writer-director handoff", "Mystery-box debate"],
+              "type": "director"
+            },
+            {
+              "hints": ["Kylo Ren", "Throne room betrayal", "Supreme Leader duel"]
+            }
+          ]
+        },
+        {
+          "id": "seed-003-row-2",
+          "answer": "Hereditary",
+          "tiles": [
+            {
+              "hints": ["Miniature houses", "Grief dioramas", "Tiny room replicas"]
+            },
+            {
+              "hints": ["Seance", "Glass of water", "Chalkboard message"]
+            },
+            {
+              "hints": ["Toni Collette", "Annie Graham", "Joni Thrombey"],
+              "type": "actor"
+            },
+            {
+              "hints": ["Paimon", "Cult inheritance", "Crowned possession"]
+            }
+          ]
+        },
+        {
+          "id": "seed-003-row-3",
+          "answer": "Halloween",
+          "tiles": [
+            {
+              "hints": ["Haddonfield", "Illinois suburb", "Halloween night streets"]
+            },
+            {
+              "hints": ["Shape mask", "Blank white face", "Mechanic coveralls"]
+            },
+            {
+              "hints": ["Jamie Lee Curtis", "Laurie Strode", "Linda Drysdale"],
+              "type": "actor"
+            },
+            {
+              "hints": ["Babysitting shift", "Tommy Doyle", "Lindsey Wallace"]
+            }
+          ]
+        },
+        {
+          "id": "seed-003-row-4",
+          "answer": "Sorry to Bother You",
+          "tiles": [
+            {
+              "hints": ["Telemarketing floor", "White voice", "Oakland satire"]
+            },
+            {
+              "hints": ["WorryFree", "Equisapien reveal", "Union strike"]
+            },
+            {
+              "hints": ["Lakeith Stanfield", "Cassius Green", "Cash on the headset"],
+              "type": "actor"
+            },
+            {
+              "hints": ["Detroit earrings", "Performance art protest", "Statement jewelry"]
+            }
+          ]
+        }
+      ],
+      "spine": {
+        "id": "seed-003-spine",
+        "answer": "Knives Out"
+      }
+    }
+  ]
+}

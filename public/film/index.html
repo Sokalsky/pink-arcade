@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script>if(!localStorage.getItem("arcade_token"))location.href="/";</script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111111">
+    <title>Ms. Wheeler's Movie Grid</title>
+    <script>
+      try {
+        if (window.localStorage.getItem("ms-wheelers-movie-grid:theme") === "pink") {
+          document.documentElement.dataset.theme = "pink";
+        }
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="styles.css?v=difficulty-autocomplete-1">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand" aria-label="Ms. Wheeler's Movie Grid">
+          <span class="brand-mark" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </span>
+          <span class="brand-text">Ms. Wheeler's Movie Grid</span>
+        </div>
+
+        <nav class="top-actions" aria-label="Puzzle actions">
+          <label class="theme-switch">
+            <span class="theme-switch-label">Color mode</span>
+            <input class="theme-toggle-input" type="checkbox" checked>
+            <span class="theme-switch-track" aria-hidden="true">
+              <span class="theme-switch-thumb"></span>
+            </span>
+            <span class="theme-switch-value" data-theme-mode-label>Dark</span>
+          </label>
+          <a class="nav-link" href="library.html">Library</a>
+          <a class="nav-link" href="/">← Arcade</a>
+          <button class="icon-button" id="dailyButton" type="button" title="Today's puzzle" aria-label="Today's puzzle">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 2v3M17 2v3M4 8h16M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/>
+            </svg>
+          </button>
+          <button class="text-button" id="newGameButton" type="button">New Game</button>
+        </nav>
+      </header>
+
+      <main class="game-layout">
+        <section class="hero-panel" aria-labelledby="puzzleTitle">
+          <div class="puzzle-kicker">
+            <span id="puzzleMode">Original</span>
+            <span class="puzzle-number" id="puzzleNumber">#000</span>
+          </div>
+
+          <div class="title-row">
+            <div class="grid-icon" aria-hidden="true">
+              <span></span><span></span><span></span>
+              <span></span><span></span><span></span>
+              <span></span><span></span><span></span>
+            </div>
+            <div>
+              <h1 id="puzzleTitle">Ms. Wheeler's Movie Grid</h1>
+              <p id="puzzleMeta">Four rows. One linked fifth movie.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="board-section" aria-label="Movie puzzle board">
+          <div class="board-tools">
+            <div>
+              <p class="section-label">Clue Grid</p>
+              <p class="tool-copy">Drag scattered clues into matching rows. The fifth movie unlocks from the links across those rows.</p>
+            </div>
+          </div>
+
+          <div class="game-board" id="gameBoard" aria-live="polite"></div>
+        </section>
+
+        <aside class="answer-panel" aria-label="Answer panel">
+          <div class="answer-header">
+            <div>
+              <p class="section-label">Answers</p>
+              <h2 id="scoreText">0/5 solved</h2>
+            </div>
+            <button class="text-button" id="revealButton" type="button">Reveal</button>
+          </div>
+
+          <p class="board-status" id="boardStatus" role="status" aria-live="polite"></p>
+
+          <form class="guess-form linked-guess-form" id="linkedGuessForm" hidden>
+            <label for="linkedGuessInput">Linked movie</label>
+            <div class="guess-row">
+              <input id="linkedGuessInput" type="text" list="linkedMovieOptions" autocomplete="off" placeholder="Start typing a title" aria-autocomplete="list">
+              <datalist id="linkedMovieOptions"></datalist>
+              <button type="submit">Submit</button>
+            </div>
+            <p class="guess-feedback" id="linkedGuessFeedback" role="status" aria-live="polite"></p>
+          </form>
+
+          <div class="answer-list" id="answerList"></div>
+        </aside>
+      </main>
+
+      <footer class="credits" aria-label="Credits">
+        This product uses the TMDB API but is not endorsed or certified by TMDB.
+        Actor images are provided by <a href="https://www.themoviedb.org/">TMDB</a>.
+      </footer>
+    </div>
+
+    <script type="module" src="theme.js?v=difficulty-autocomplete-1"></script>
+    <script type="module" src="app.js?v=difficulty-autocomplete-1"></script>
+  </body>
+</html>
