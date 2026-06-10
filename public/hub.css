@@ -91,16 +91,23 @@ table.data td { padding: 7px 9px; border-bottom: 1px solid var(--pink-100); font
 }
 #toast.show { opacity: 1; }
 
-/* dark mode */
+/* dark mode — neutral graphite + indigo accent (no pink) */
 body.dark {
-  --pink-50: #31202a; --pink-100: #3b2531; --pink-200: #4d2c3d; --pink-300: #61374c;
-  --pink-800: #f1a3c6; --pink-900: #f6c4da; --ink: #f5e6ee;
-  background: linear-gradient(160deg, #171019 0%, #221421 45%, #2c1825 100%);
+  --pink-50: #1c212b; --pink-100: #232936; --pink-200: #2a2f3a; --pink-300: #3a4154;
+  --pink-500: #4c6ef5; --pink-600: #4c6ef5; --pink-700: #91a7ff;
+  --pink-800: #aab4d4; --pink-900: #c5cde6; --ink: #e6e9f2;
+  background: linear-gradient(160deg, #14161b 0%, #101218 50%, #0c0e12 100%);
 }
-body.dark #topbar { background: rgba(22, 13, 19, .85); border-bottom-color: #4d2c3d; }
-body.dark .brand { color: #f783ac; }
-body.dark .panel, body.dark .game-card { background: #251722; border-color: #4d2c3d; box-shadow: 0 12px 32px rgba(0,0,0,.5); }
-body.dark .panel h1, body.dark .panel h2, body.dark .panel h3, body.dark .game-card h3 { color: #f783ac; }
-body.dark input { background: #31202a; color: var(--ink); border-color: #61374c; }
+body.dark #topbar { background: rgba(15, 17, 21, .88); border-bottom-color: #2a2f3a; }
+body.dark .brand { color: #91a7ff; }
+body.dark .panel, body.dark .game-card { background: #191d24; border-color: #2a2f3a; box-shadow: 0 12px 32px rgba(0,0,0,.55); }
+body.dark .panel h1, body.dark .panel h2, body.dark .panel h3, body.dark .game-card h3 { color: #91a7ff; }
+body.dark .game-card .players { color: #748ffc; }
+body.dark .game-card .play { color: #91a7ff; }
+body.dark input { background: #1c212b; color: var(--ink); border-color: #3a4154; }
+body.dark input:focus { border-color: #4c6ef5; }
+body.dark .btn.primary { background: #4c6ef5; border-color: #3b5bdb; }
+body.dark .btn.primary:hover { background: #3b5bdb; }
+body.dark .tab.active { background: #4c6ef5; }
 body.dark .form-error { color: #ff8787; }
-body.dark table.data th { color: #f783ac; }
+body.dark table.data th { color: #91a7ff; border-bottom-color: #3a4154; }

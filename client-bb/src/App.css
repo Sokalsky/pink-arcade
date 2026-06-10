@@ -875,19 +875,19 @@ body {
 
 /* ============ DARK mode (shared arcade theme toggle) ============ */
 body.theme-dark {
-  --felt: #4d2436;
-  --felt-dark: #2a1018;
-  --felt-light: #6b3349;
-  --felt-glow: rgba(120, 60, 90, 0.16);
-  --felt-rgb: 77, 36, 54;
-  --felt-dark-rgb: 42, 16, 24;
-  --glow-rgb: 190, 90, 135;
-  --page-bg: #0d090c;
-  --bg-grad: linear-gradient(160deg, #171019 0%, #120a10 40%, #0c0710 100%);
-  --on-accent: #2a0a18;
-  --accent: #f06595;
-  --accent-rgb: 240, 101, 149;
-  --accent-glow: rgba(240, 101, 149, 0.35);
+  --felt: #2c313c;
+  --felt-dark: #161922;
+  --felt-light: #3a4150;
+  --felt-glow: rgba(110, 130, 180, 0.14);
+  --felt-rgb: 44, 49, 60;
+  --felt-dark-rgb: 22, 25, 34;
+  --glow-rgb: 116, 143, 252;
+  --page-bg: #0d0f13;
+  --bg-grad: linear-gradient(160deg, #14161b 0%, #101218 50%, #0b0d11 100%);
+  --on-accent: #11131a;
+  --accent: #748ffc;
+  --accent-rgb: 116, 143, 252;
+  --accent-glow: rgba(116, 143, 252, 0.35);
 }
 
 /* Arcade chrome shared by join screen and tables */
