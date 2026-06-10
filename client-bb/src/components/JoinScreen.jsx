@@ -5,7 +5,7 @@ export default function JoinScreen({ playerName, roomCode, setRoomCode, createRo
 
   return (
     <div className="app-root">
-      <a className="arcade-link" href="/">← Arcade</a>
+      <a className="arcade-link" href="/">🌸 Izzy’s Game</a>
       <button className="theme-btn" onClick={toggleTheme} title="Toggle dark mode">◐</button>
       <div className="screen-join">
         <div className="join-ambient">

@@ -419,7 +419,7 @@ export default function App() {
     return (
       <>
         {invitePopEl}
-        <a className="arcade-link" href="/">← Arcade</a>
+        <a className="arcade-link" href="/">🌸 Izzy’s Game</a>
         <button className="theme-btn" onClick={toggleArcadeTheme} title="Toggle dark mode">◐</button>
         <Lobby
           room={room} roomCode={roomCode} myId={myId}
@@ -434,6 +434,7 @@ export default function App() {
   return (
     <div className="app-root">
       {invitePopEl}
+      <a className="arcade-link" href="/">🌸 Izzy’s Game</a>
       <button className="theme-btn" onClick={toggleArcadeTheme} title="Toggle dark mode">◐</button>
       <div className="game-table">
         <InfoBar roundData={roundData} bidding={bidding} phase={phase} totalBids={totalBidsVal} />

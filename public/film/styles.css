@@ -1,18 +1,18 @@
 :root {
-  --bg: #171717;
-  --bg-veil-1: rgba(23, 23, 23, 0.88);
-  --bg-veil-2: rgba(23, 23, 23, 0.94);
+  --bg: #0f1115;
+  --bg-veil-1: rgba(15, 17, 21, 0.88);
+  --bg-veil-2: rgba(15, 17, 21, 0.94);
   --bg-grid-line: rgba(255, 255, 255, 0.045);
-  --bg-glow: rgba(116, 211, 145, 0.12);
-  --panel: #222222;
-  --panel-strong: #2a2a2a;
-  --surface: #262626;
-  --surface-hover: #303030;
-  --surface-soft: #282828;
-  --input-bg: #181818;
+  --bg-glow: rgba(116, 143, 252, 0.12);
+  --panel: #191d24;
+  --panel-strong: #1f242d;
+  --surface: #1c212b;
+  --surface-hover: #232936;
+  --surface-soft: #1e232c;
+  --input-bg: #14171d;
   --card: #eceff1;
   --card-text: #2c3034;
-  --muted: #aeb4bd;
+  --muted: #aab4d4;
   --line: rgba(255, 255, 255, 0.12);
   --shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
   --green: #74d391;
@@ -33,35 +33,35 @@
 }
 
 html[data-theme="pink"] {
-  --bg: #f4dce7;
-  --bg-veil-1: rgba(244, 220, 231, 0.88);
-  --bg-veil-2: rgba(244, 220, 231, 0.96);
-  --bg-grid-line: rgba(121, 43, 78, 0.1);
-  --bg-glow: rgba(210, 87, 141, 0.22);
-  --panel: #fff4f9;
-  --panel-strong: #edc7d8;
+  --bg: #ffe9f2;
+  --bg-veil-1: rgba(255, 240, 246, 0.88);
+  --bg-veil-2: rgba(255, 240, 246, 0.96);
+  --bg-grid-line: rgba(166, 30, 77, 0.1);
+  --bg-glow: rgba(230, 73, 128, 0.2);
+  --panel: #ffffff;
+  --panel-strong: #ffdeeb;
   --surface: #fff0f6;
-  --surface-hover: #f4d3e2;
+  --surface-hover: #ffdeeb;
   --surface-soft: #fff9fc;
   --input-bg: #ffffff;
   --card: #fff7fa;
-  --card-text: #3b2631;
-  --muted: #765161;
-  --line: rgba(121, 43, 78, 0.23);
+  --card-text: #4a0e29;
+  --muted: #a61e4d;
+  --line: rgba(214, 51, 108, 0.25);
   --shadow: 0 16px 40px rgba(126, 49, 83, 0.2);
   --green: #d2578d;
   --cyan: #bf4f9e;
   --pink: #dc6295;
   --orange: #d98272;
   --purple: #a95daf;
-  --focus: #b7477a;
+  --focus: #e64980;
   --near-match: #d9aa31;
   --near-match-bg: #fff0bd;
   --row-1: #a95daf;
   --row-2: #bf4f9e;
   --row-3: #dc6295;
   --row-4: #d98272;
-  --linked-movie-color: #b7477a;
+  --linked-movie-color: #d6336c;
   color-scheme: light;
 }
 
@@ -1003,3 +1003,14 @@ html[data-theme="pink"] .answer-slot {
     padding: 16px;
   }
 }
+
+/* Izzy's Game site branding */
+.brand-sub {
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin-left: 0.5rem;
+  white-space: nowrap;
+}
+@media (max-width: 640px) { .brand-sub { display: none; } }

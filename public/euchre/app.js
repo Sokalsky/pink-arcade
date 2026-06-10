@@ -549,7 +549,7 @@ function renderGame() {
   const them = 1 - us;
 
   // corner score (Us / Them relative to the viewer)
-  $('#game-subtitle').textContent = 'Code ' + r.lobby.code + ' · play to ' + g.target + ' · stick the dealer';
+  $('#game-subtitle').textContent = 'Euchre · code ' + r.lobby.code + ' · play to ' + g.target;
   $('#score-0').textContent = g.scores[us];
   $('#score-1').textContent = g.scores[them];
   $('#tricks-0').textContent = g.tricksTeam[us] ? '●'.repeat(g.tricksTeam[us]) : '';
