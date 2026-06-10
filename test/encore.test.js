@@ -108,6 +108,64 @@ test('encore: full win and loss flows over HTTP', { timeout: 60000 }, async (t) 
   const stats = await api('/api/encore/stats');
   assert.ok(stats.body.games >= 1, 'finished games counted: ' + JSON.stringify(stats.body));
 
+  // ---------- challenge flow ----------
+  const friend = await fetch(base + '/api/register', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'music_gigi', password: 'hunter22' }),
+  }).then((r) => r.json());
+  const fapi = (path, body) => fetch(base + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + friend.token },
+    body: body ? JSON.stringify(body) : undefined,
+  }).then(async (r) => ({ status: r.status, body: await r.json() }));
+
+  // not friends yet -> 403
+  let ch = await api('/api/encore/challenge', { toUserId: friend.user.id, artistName: list.artists[0] });
+  assert.strictEqual(ch.status, 403);
+
+  await api('/api/friends/request', { username: 'music_gigi' });
+  const reqs = await fapi('/api/friends');
+  await fapi('/api/friends/respond', { requestId: reqs.body.incoming[0].id, accept: true });
+
+  // live push: gigi listens on the hub namespace
+  const { io: ioClient } = await import('socket.io-client');
+  const sGigi = ioClient(base + '/hub', { auth: { token: friend.token }, transports: ['websocket'] });
+  const pushP = new Promise((resolve) => sGigi.once('encore:challenge', resolve));
+  const sMax = ioClient(base + '/hub', { auth: { token: reg.token }, transports: ['websocket'] });
+  const resultP = new Promise((resolve) => sMax.once('encore:result', resolve));
+  await new Promise((res) => sGigi.on('connect', res));
+  await new Promise((res) => sMax.on('connect', res));
+
+  ch = await api('/api/encore/challenge', { toUserId: friend.user.id, artistName: 'Coldplay' });
+  assert.strictEqual(ch.status, 200, JSON.stringify(ch.body));
+  const push = await pushP;
+  assert.strictEqual(push.from, 'music_max');
+
+  const chList = await fapi('/api/encore/challenges');
+  assert.strictEqual(chList.body.challenges.length, 1);
+  assert.strictEqual(chList.body.challenges[0].from, 'music_max');
+  const chGameId = chList.body.challenges[0].gameId;
+
+  // bad artist rejected at creation
+  const badCh = await api('/api/encore/challenge', { toUserId: friend.user.id, artistName: 'Fake Band 9000' });
+  assert.strictEqual(badCh.status, 400);
+
+  // gigi plays the challenge and wins in one (she "knows" the answer here)
+  const winRes = await fapi('/api/encore/guess', { gameId: chGameId, name: 'Coldplay' });
+  assert.strictEqual(winRes.body.won, true);
+  assert.strictEqual(winRes.body.target.name, 'Coldplay');
+
+  // challenger gets the result push
+  const result = await resultP;
+  assert.strictEqual(result.player, 'music_gigi');
+  assert.strictEqual(result.won, true);
+  assert.strictEqual(result.guesses, 1);
+
+  // finished challenge no longer listed
+  const after = await fapi('/api/encore/challenges');
+  assert.strictEqual(after.body.challenges.length, 0);
+  sGigi.close(); sMax.close();
+
   // DB row exists with guesses logged
   const rows = await pool.query('SELECT status, won, guesses FROM encore_games ORDER BY id');
   assert.ok(rows.rows.length >= 2);

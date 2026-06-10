@@ -72,6 +72,7 @@ function endGame(won, target, usedGuesses) {
     ', popularity #' + target.popularity + '.';
   updateCount();
   loadStats();
+  loadChallenges();
 }
 
 // ---------------- game flow ----------------
@@ -86,6 +87,8 @@ async function newGame() {
   $('#endgame').classList.add('hidden');
   $('#guess-input').disabled = false;
   $('#guess-input').value = '';
+  activeChallenge = false;
+  $('#challenge-banner').classList.add('hidden');
   updateCount();
 }
 
@@ -169,6 +172,160 @@ document.addEventListener('click', (e) => { if (!e.target.closest('.guess-box'))
 
 $('#btn-again').addEventListener('click', () => newGame());
 
+// ---------------- challenges ----------------
+const user = JSON.parse(localStorage.getItem('arcade_user') || 'null');
+let chFriend = null;
+let chArtist = null;
+let activeChallenge = false;
+
+async function loadChallenges() {
+  try {
+    const d = await api('/api/encore/challenges');
+    const box = $('#challenges');
+    box.innerHTML = '';
+    box.classList.toggle('hidden', d.challenges.length === 0);
+    for (const ch of d.challenges) {
+      const card = document.createElement('div');
+      card.className = 'challenge-card';
+      const who = document.createElement('span');
+      who.className = 'who';
+      who.textContent = '🎯 ' + ch.from + ' challenged you' + (ch.guessCount ? ' (' + ch.guessCount + ' guesses in)' : '');
+      const play = document.createElement('button');
+      play.className = 'btn primary';
+      play.textContent = ch.guessCount ? 'Resume' : 'Play';
+      play.addEventListener('click', () => loadGameById(ch.gameId, ch.from));
+      card.append(who, play);
+      box.appendChild(card);
+    }
+  } catch { /* non-fatal */ }
+}
+
+async function loadGameById(gameId, fromName) {
+  try {
+    const d = await api('/api/encore/game/' + gameId);
+    state.gameId = d.game.gameId;
+    state.max = d.game.maxGuesses;
+    state.guesses = d.game.guesses.length;
+    state.over = d.game.status !== 'playing';
+    state.guessed = new Set();
+    activeChallenge = true;
+    $('#board').innerHTML = '';
+    $('#endgame').classList.add('hidden');
+    $('#guess-input').disabled = state.over;
+    $('#challenge-banner').textContent = '🎯 Challenge from ' + (fromName || 'a friend');
+    $('#challenge-banner').classList.remove('hidden');
+    for (const fb of d.game.guesses) { renderGuess(fb); state.guessed.add(fb.name.toLowerCase()); }
+    updateCount();
+    window.scrollTo({ top: 0 });
+  } catch (e) { toast(e.message); }
+}
+
+function openModal() {
+  $('#challenge-modal').classList.remove('hidden');
+  $('#ch-error').textContent = '';
+  chFriend = null; chArtist = null;
+  $('#ch-artist').value = '';
+  updateSend();
+  api('/api/friends').then((d) => {
+    const box = $('#ch-friends');
+    box.innerHTML = '';
+    if (!d.friends.length) { box.textContent = 'No friends yet — add some on the home page.'; return; }
+    for (const f of d.friends) {
+      const b = document.createElement('button');
+      b.className = 'ch-friend';
+      const dot = document.createElement('span');
+      dot.className = 'dot' + (f.online ? ' online' : '');
+      b.append(dot, document.createTextNode(f.username));
+      b.addEventListener('click', () => {
+        chFriend = f;
+        for (const el of document.querySelectorAll('.ch-friend')) el.classList.remove('active');
+        b.classList.add('active');
+        updateSend();
+      });
+      box.appendChild(b);
+    }
+  }).catch((e) => { $('#ch-error').textContent = e.message; });
+}
+function updateSend() { $('#ch-send').disabled = !(chFriend && chArtist); }
+
+$('#btn-challenge').addEventListener('click', openModal);
+$('#ch-cancel').addEventListener('click', () => $('#challenge-modal').classList.add('hidden'));
+$('#ch-send').addEventListener('click', async () => {
+  $('#ch-error').textContent = '';
+  try {
+    const r = await api('/api/encore/challenge', { toUserId: chFriend.id, artistName: chArtist });
+    $('#challenge-modal').classList.add('hidden');
+    toast('Challenge sent to ' + chFriend.username + (r.online ? ' (online now!)' : ''));
+  } catch (e) { $('#ch-error').textContent = e.message; }
+});
+
+// challenge artist autocomplete (separate from the guess box)
+const chInput = $('#ch-artist');
+const chSug = $('#ch-suggestions');
+chInput.addEventListener('input', () => {
+  chArtist = null; updateSend();
+  const q = chInput.value.trim().toLowerCase();
+  if (!q) { chSug.classList.add('hidden'); return; }
+  const matches = state.artists.filter((a) => a.toLowerCase().includes(q)).slice(0, 8);
+  chSug.innerHTML = '';
+  for (const m of matches) {
+    const div = document.createElement('div');
+    div.textContent = m;
+    div.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      chArtist = m; chInput.value = m;
+      chSug.classList.add('hidden');
+      updateSend();
+    });
+    chSug.appendChild(div);
+  }
+  chSug.classList.toggle('hidden', matches.length === 0);
+});
+
+// live notifications (hub namespace socket)
+function showPop(text, onJoin, joinLabel) {
+  let pop = document.querySelector('#invite-pop');
+  if (pop) pop.remove();
+  pop = document.createElement('div');
+  pop.id = 'invite-pop';
+  const msg = document.createElement('div');
+  msg.textContent = text;
+  pop.appendChild(msg);
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  if (onJoin) {
+    const join = document.createElement('button');
+    join.className = 'btn primary';
+    join.textContent = joinLabel || 'Play';
+    join.addEventListener('click', () => { pop.remove(); onJoin(); });
+    actions.appendChild(join);
+  }
+  const later = document.createElement('button');
+  later.className = 'btn';
+  later.textContent = 'Dismiss';
+  later.addEventListener('click', () => pop.remove());
+  actions.appendChild(later);
+  pop.appendChild(actions);
+  document.body.appendChild(pop);
+  setTimeout(() => pop.remove(), 30000);
+}
+
+if (window.io) {
+  const sock = window.io('/hub', { auth: { token } });
+  sock.on('encore:challenge', (d) => {
+    loadChallenges();
+    showPop('🎯 ' + d.from + ' challenged you!', () => loadGameById(d.gameId, d.from));
+  });
+  sock.on('encore:result', (d) => {
+    showPop('🎤 ' + d.player + (d.won ? ' got ' : ' missed ') + d.artist +
+      (d.won ? ' in ' + d.guesses + '!' : ' — out of guesses!'));
+  });
+  sock.on('invite:new', (inv) => {
+    showPop('📨 ' + inv.from + ' invited you to ' + (inv.game === 'euchre' ? 'Euchre' : 'Bugger Bridge'),
+      () => { window.location.href = '/' + (inv.game === 'euchre' ? 'euchre' : 'bugger') + '/?join=' + encodeURIComponent(inv.roomCode); }, 'Join');
+  });
+}
+
 async function loadStats() {
   try {
     const s = await api('/api/encore/stats');
@@ -182,8 +339,16 @@ async function loadStats() {
     const d = await api('/api/encore/artists');
     state.artists = d.artists;
     state.max = d.maxGuesses;
-    await resumeOrStart();
+    const params = new URLSearchParams(window.location.search);
+    const chId = params.get('challenge');
+    if (chId) {
+      history.replaceState(null, '', '/artist/');
+      await loadGameById(Number(chId));
+    } else {
+      await resumeOrStart();
+    }
     loadStats();
+    loadChallenges();
   } catch (e) {
     toast(e.message);
   }

@@ -16,6 +16,7 @@
   <a class="brand" href="/" title="Back to Izzy’s Game">🌸 Izzy’s Game <span class="brand-sub">· Encore</span></a>
   <nav>
     <span id="stats-chip"></span>
+    <button class="navbtn" id="btn-challenge">🎯 Challenge</button>
     <button class="navbtn" id="btn-theme" title="Toggle dark mode">🌙</button>
   </nav>
 </header>
@@ -27,6 +28,8 @@
       <p class="tagline">Guess the mystery artist. Chips show how close you are — <span class="chipdemo match">match</span> <span class="chipdemo close">close</span> <span class="chipdemo miss">miss</span>, arrows point toward the answer.</p>
     </div>
 
+    <div id="challenges" class="challenges hidden"></div>
+    <div id="challenge-banner" class="challenge-banner hidden"></div>
     <div id="guess-count" class="guess-count"></div>
 
     <div class="guess-box">
@@ -44,7 +47,27 @@
   </section>
 </main>
 
+<div id="challenge-modal" class="overlay hidden">
+  <div class="panel modal-panel">
+    <h2>🎯 Challenge a friend</h2>
+    <p class="tagline">Pick the mystery artist — they get 10 guesses.</p>
+    <label class="modal-label">Friend</label>
+    <div id="ch-friends" class="ch-friends">Loading…</div>
+    <label class="modal-label">Artist</label>
+    <div class="guess-box">
+      <input id="ch-artist" placeholder="Type an artist…" autocomplete="off" spellcheck="false">
+      <div id="ch-suggestions" class="suggestions hidden"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn primary big" id="ch-send" disabled>Send challenge</button>
+      <button class="btn" id="ch-cancel">Cancel</button>
+    </div>
+    <p class="form-error" id="ch-error"></p>
+  </div>
+</div>
+
 <div id="toast"></div>
+<script src="/socket.io/socket.io.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

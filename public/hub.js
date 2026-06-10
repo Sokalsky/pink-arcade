@@ -104,11 +104,18 @@ function connectHubSocket() {
     showInvitePop(inv);
     loadInvites();
   });
+  s.on('encore:challenge', (d) => {
+    showInvitePop({ from: d.from, game: 'encore', roomCode: String(d.gameId) });
+  });
+  s.on('encore:result', (d) => {
+    toast('🎤 ' + d.player + (d.won ? ' got your Encore artist in ' + d.guesses : ' missed your Encore artist'));
+  });
   s.on('friend:request', (d) => { toast(d.username + ' sent you a friend request'); loadFriends(); });
   s.on('friend:accepted', (d) => { toast(d.username + ' accepted your friend request 🎉'); loadFriends(); });
 }
 
 function gameUrl(game, code) {
+  if (game === 'encore') return '/artist/?challenge=' + encodeURIComponent(code);
   return '/' + (game === 'euchre' ? 'euchre' : 'bugger') + '/?join=' + encodeURIComponent(code);
 }
 
@@ -118,7 +125,9 @@ function showInvitePop(inv) {
   pop = document.createElement('div');
   pop.id = 'invite-pop';
   const msg = document.createElement('div');
-  msg.textContent = '📨 ' + inv.from + ' invited you to ' + (inv.game === 'euchre' ? 'Euchre' : 'Bugger Bridge');
+  msg.textContent = inv.game === 'encore'
+    ? '🎯 ' + inv.from + ' challenged you in Encore!'
+    : '📨 ' + inv.from + ' invited you to ' + (inv.game === 'euchre' ? 'Euchre' : 'Bugger Bridge');
   const actions = document.createElement('div');
   actions.className = 'actions';
   const join = document.createElement('button');

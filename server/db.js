@@ -72,9 +72,11 @@ CREATE TABLE IF NOT EXISTS encore_games (
   status TEXT NOT NULL DEFAULT 'playing',
   won BOOLEAN NOT NULL DEFAULT FALSE,
   guesses JSONB NOT NULL DEFAULT '[]',
+  challenge_from INT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   finished_at TIMESTAMPTZ
 );
+ALTER TABLE encore_games ADD COLUMN IF NOT EXISTS challenge_from INT;
 CREATE TABLE IF NOT EXISTS euchre_bid_stats (
   bucket TEXT PRIMARY KEY,
   trials INT NOT NULL DEFAULT 0,
@@ -249,12 +251,22 @@ export function createPgStore(pool) {
       const r = await q('SELECT name, debut, members, gender, genre, country, popularity_rank AS popularity, image_url FROM encore_artists ORDER BY popularity_rank');
       return r.rows;
     },
-    async createEncoreGame(userId, artistKey) {
+    async createEncoreGame(userId, artistKey, challengeFrom = null) {
       const r = await q(
-        'INSERT INTO encore_games (user_id, artist_key) VALUES ($1, $2) RETURNING id',
-        [userId, artistKey]
+        'INSERT INTO encore_games (user_id, artist_key, challenge_from) VALUES ($1, $2, $3) RETURNING id',
+        [userId, artistKey, challengeFrom]
       );
       return { id: r.rows[0].id };
+    },
+    async listEncoreChallenges(userId) {
+      const r = await q(
+        `SELECT g.id, g.guesses, g.created_at, u.username AS from_username
+         FROM encore_games g JOIN users u ON u.id = g.challenge_from
+         WHERE g.user_id = $1 AND g.status = 'playing' AND g.challenge_from IS NOT NULL
+         ORDER BY g.id DESC`,
+        [userId]
+      );
+      return r.rows;
     },
     async getEncoreGame(id, userId) {
       const r = await q('SELECT * FROM encore_games WHERE id = $1 AND user_id = $2', [id, userId]);
@@ -262,7 +274,7 @@ export function createPgStore(pool) {
     },
     async getCurrentEncoreGame(userId) {
       const r = await q(
-        "SELECT * FROM encore_games WHERE user_id = $1 AND status = 'playing' ORDER BY id DESC LIMIT 1",
+        "SELECT * FROM encore_games WHERE user_id = $1 AND status = 'playing' AND challenge_from IS NULL ORDER BY id DESC LIMIT 1",
         [userId]
       );
       return r.rows[0] || null;
@@ -494,14 +506,21 @@ export function createMemStore() {
     async loadEuchreBidStats() { return Array.from(bidStats.entries()).map(([bucket, s]) => ({ bucket, ...s })); },
     async saveEuchreBidStat(bucket, s) { bidStats.set(bucket, { ...s }); },
     async listEncoreArtists() { return []; },
-    async createEncoreGame(userId, artistKey) {
-      const g = { id: ++encoreId, user_id: userId, artist_key: artistKey, status: 'playing', won: false, guesses: [], created_at: new Date(), finished_at: null };
+    async createEncoreGame(userId, artistKey, challengeFrom = null) {
+      const g = { id: ++encoreId, user_id: userId, artist_key: artistKey, status: 'playing', won: false, guesses: [], challenge_from: challengeFrom, created_at: new Date(), finished_at: null };
       encoreGames.push(g);
       return { id: g.id };
     },
+    async listEncoreChallenges(userId) {
+      return encoreGames.filter((g) => g.user_id === userId && g.status === 'playing' && g.challenge_from != null)
+        .map((g) => {
+          const u = users.find((x) => x.id === g.challenge_from);
+          return { id: g.id, guesses: g.guesses, created_at: g.created_at, from_username: u ? u.username : '?' };
+        }).reverse();
+    },
     async getEncoreGame(id, userId) { return encoreGames.find((g) => g.id === id && g.user_id === userId) || null; },
     async getCurrentEncoreGame(userId) {
-      return encoreGames.filter((g) => g.user_id === userId && g.status === 'playing').pop() || null;
+      return encoreGames.filter((g) => g.user_id === userId && g.status === 'playing' && g.challenge_from == null).pop() || null;
     },
     async updateEncoreGame(id, { guesses, status, won }) {
       const g = encoreGames.find((x) => x.id === id);

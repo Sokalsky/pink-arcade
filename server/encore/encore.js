@@ -57,7 +57,7 @@ export function compareArtists(guess, target) {
   };
 }
 
-export function mountEncore({ hostApp, store }) {
+export function mountEncore({ hostApp, store, presence }) {
   const app = Router();
 
   // Prefer the imported pool (scripts/import-artists.mjs) over the seed file.
@@ -124,6 +124,11 @@ export function mountEncore({ hostApp, store }) {
         status: won || lost ? 'finished' : 'playing',
         won,
       });
+      if ((won || lost) && game.challenge_from != null && presence) {
+        presence.notify(game.challenge_from, 'encore:result', {
+          player: req.auth.username, artist: target.name, won, guesses: guesses.length,
+        });
+      }
       res.json({
         feedback,
         guessNumber: guesses.length,
@@ -140,6 +145,54 @@ export function mountEncore({ hostApp, store }) {
       console.error('[encore] guess failed', e);
       res.status(500).json({ error: 'Guess failed' });
     }
+  });
+
+  // ---------- friend challenges: you pick the answer, they play it ----------
+  app.post('/api/encore/challenge', authRequired, async (req, res) => {
+    try {
+      const { toUserId, artistName } = req.body || {};
+      const target = BY_KEY.get(normalize(artistName));
+      if (!target) return res.status(400).json({ error: 'Pick an artist from the list.' });
+      const friends = await store.listFriends(req.auth.uid);
+      if (!friends.some((f) => f.id === Number(toUserId))) {
+        return res.status(403).json({ error: 'You can only challenge friends.' });
+      }
+      const game = await store.createEncoreGame(Number(toUserId), target.name, req.auth.uid);
+      if (presence) {
+        presence.notify(Number(toUserId), 'encore:challenge', {
+          from: req.auth.username, gameId: game.id,
+        });
+      }
+      res.json({ ok: true, gameId: game.id, online: presence ? presence.isOnline(Number(toUserId)) : false });
+    } catch (e) {
+      console.error('[encore] challenge failed', e);
+      res.status(500).json({ error: 'Could not send challenge' });
+    }
+  });
+
+  app.get('/api/encore/challenges', authRequired, async (req, res) => {
+    const rows = await store.listEncoreChallenges(req.auth.uid);
+    res.json({
+      challenges: rows.map((r) => ({
+        gameId: r.id,
+        from: r.from_username,
+        guessCount: Array.isArray(r.guesses) ? r.guesses.length : 0,
+      })),
+    });
+  });
+
+  app.get('/api/encore/game/:id', authRequired, async (req, res) => {
+    const game = await store.getEncoreGame(Number(req.params.id), req.auth.uid);
+    if (!game) return res.status(404).json({ error: 'No such game.' });
+    res.json({
+      game: {
+        gameId: game.id,
+        status: game.status,
+        guesses: game.guesses || [],
+        maxGuesses: MAX_GUESSES,
+        challenge: game.challenge_from != null,
+      },
+    });
   });
 
   app.get('/api/encore/current', authRequired, async (req, res) => {

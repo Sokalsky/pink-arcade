@@ -106,3 +106,41 @@ body.dark {
 body.dark #topbar { background: rgba(15, 17, 21, .88); border-bottom-color: #2a2f3a; }
 body.dark .panel { box-shadow: 0 12px 32px rgba(0,0,0,.55); }
 body.dark .btn.primary { border-color: #3b5bdb; }
+
+/* challenges */
+.challenges { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.challenge-card {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--pink-50); border: 2px solid var(--pink-300); border-radius: 14px;
+  padding: 10px 14px; font-weight: 800; color: var(--pink-900);
+}
+.challenge-card .who { flex: 1; }
+.challenge-banner {
+  text-align: center; font-weight: 900; color: var(--pink-700);
+  margin-bottom: 8px; font-size: 1.05rem;
+}
+.overlay {
+  position: fixed; inset: 0; background: rgba(74, 14, 41, .55);
+  display: flex; align-items: center; justify-content: center; z-index: 150; padding: 14px;
+}
+body.dark .overlay { background: rgba(5, 7, 10, .7); }
+.modal-panel { width: min(440px, 100%); }
+.modal-label { display: block; font-weight: 800; color: var(--pink-900); margin: 12px 0 6px; }
+.ch-friends { display: flex; flex-wrap: wrap; gap: 8px; }
+.ch-friend {
+  font-family: inherit; font-weight: 800; cursor: pointer; font-size: .9rem;
+  background: var(--pink-50); color: var(--pink-800);
+  border: 2px solid var(--pink-200); padding: 7px 14px; border-radius: 999px;
+  display: flex; align-items: center; gap: 7px;
+}
+.ch-friend .dot { width: 9px; height: 9px; border-radius: 50%; background: #adb5bd; }
+.ch-friend .dot.online { background: #37b24d; }
+.ch-friend.active { background: var(--pink-600); border-color: var(--pink-700); color: #fff; }
+.modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+#invite-pop {
+  position: fixed; bottom: 18px; right: 18px; z-index: 300;
+  background: var(--panel); border: 2px solid var(--pink-300); border-radius: 16px;
+  box-shadow: 0 14px 40px rgba(0,0,0,.3); padding: 14px 18px; max-width: 320px;
+  display: flex; flex-direction: column; gap: 8px; font-weight: 700; color: var(--ink);
+}
+#invite-pop .actions { display: flex; gap: 8px; }

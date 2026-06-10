@@ -207,7 +207,7 @@ export async function main(opts = {}) {
   mountFilm({ hostApp: app, pool });
 
   // ---------- Encore: mystery artist guesser (solo, REST only) ----------
-  mountEncore({ hostApp: app, store });
+  mountEncore({ hostApp: app, store, presence });
 
   registerHubRoutes(app, { store, presence, euchreRooms: rooms });
 
