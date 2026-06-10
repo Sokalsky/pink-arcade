@@ -116,6 +116,7 @@ export function mountEncore({ hostApp, store, presence }) {
         return res.status(409).json({ error: 'Already guessed that one.' });
       }
       const feedback = compareArtists(guess, target);
+      feedback.imageUrl = guess.imageUrl || '';
       guesses.push(feedback);
       const won = feedback.correct;
       const lost = !won && guesses.length >= MAX_GUESSES;
@@ -138,7 +139,7 @@ export function mountEncore({ hostApp, store, presence }) {
         target: won || lost ? {
           name: target.name, debut: target.debut, members: target.members,
           gender: target.gender, genre: target.genre, country: target.country,
-          popularity: target.popularity,
+          popularity: target.popularity, imageUrl: target.imageUrl || '',
         } : undefined,
       });
     } catch (e) {

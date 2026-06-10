@@ -37,22 +37,36 @@ $('#btn-theme').addEventListener('click', () =>
 applyTheme(localStorage.getItem('arcade_theme') || 'pink');
 
 // ---------------- rendering ----------------
-function chip(label, fb, format) {
-  const dir = fb.dir === 'up' ? ' ↑' : fb.dir === 'down' ? ' ↓' : '';
-  return '<div class="chip ' + fb.state + '"><span class="lbl">' + label +
-    '</span><span class="val">' + format(fb.value) + dir + '</span></div>';
+function chip(label, fb, format, extraHtml) {
+  const dir = fb.dir === 'up' ? ' <span class="dir">▴</span>' : fb.dir === 'down' ? ' <span class="dir">▾</span>' : '';
+  return '<div class="chip ' + fb.state + '"><span class="lbl">' + label + '</span>' +
+    (extraHtml || '') +
+    '<span class="val">' + format(fb.value) + dir + '</span></div>';
+}
+
+function flagImg(code) {
+  const cc = String(code || '').toLowerCase();
+  return '<img class="chip-flag" src="https://flagcdn.com/w40/' + cc + '.png" alt="" ' +
+    'onerror="this.style.display=\'none\'">';
+}
+
+function avatarHtml(fb) {
+  if (fb.imageUrl) return '<img class="gava" src="' + fb.imageUrl + '" alt="">';
+  return '<span class="gava gava-fallback">' + fb.name.charAt(0).toUpperCase() + '</span>';
 }
 
 function renderGuess(fb) {
   const row = document.createElement('div');
   row.className = 'guess-row';
-  row.innerHTML = '<div class="guess-name">' + fb.name + '</div><div class="chips">' +
+  row.innerHTML =
+    '<div class="ghead">' + avatarHtml(fb) + '<span class="guess-name">' + fb.name + '</span></div>' +
+    '<div class="chips">' +
     chip('Debut', fb.debut, (v) => v) +
     chip('Members', fb.members, (v) => v) +
     chip('Popularity', fb.popularity, (v) => '#' + v) +
     chip('Gender', fb.gender, (v) => v[0].toUpperCase() + v.slice(1)) +
     chip('Genre', fb.genre, (v) => v) +
-    chip('Country', fb.country, (v) => (FLAGS[v] || '') + ' ' + v) +
+    chip('Country', fb.country, (v) => v, flagImg(fb.country.value)) +
     '</div>';
   $('#board').prepend(row);
 }
@@ -67,9 +81,11 @@ function endGame(won, target, usedGuesses) {
   $('#guess-input').disabled = true;
   $('#endgame').classList.remove('hidden');
   $('#end-title').textContent = won ? '🎉 Got it in ' + usedGuesses + '!' : '😅 Out of guesses!';
-  $('#end-target').textContent = 'The artist was ' + target.name + ' — ' + target.genre +
-    ', debut ' + target.debut + ', ' + (FLAGS[target.country] || target.country) +
-    ', popularity #' + target.popularity + '.';
+  $('#end-target').innerHTML =
+    (target.imageUrl ? '<img class="end-ava" src="' + target.imageUrl + '" alt="">' : '') +
+    '<div>The artist was <b>' + target.name + '</b> — ' + target.genre +
+    ', debut ' + target.debut + ', ' + target.country +
+    ', popularity #' + target.popularity + '.</div>';
   updateCount();
   loadStats();
   loadChallenges();
