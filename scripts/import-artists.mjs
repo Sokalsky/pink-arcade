@@ -1,20 +1,20 @@
 /**
- * Encore artist importer.
- * Discovers popular artists via Spotify (genres × search), derives debut year
- * from each artist's earliest album, fills type/gender/members/country from
- * MusicBrainz, maps Spotify micro-genres onto the game's genre list, ranks the
- * pool by Spotify popularity, and upserts into the encore_artists table.
+ * Encore artist importer — Deezer + MusicBrainz edition.
  *
- * Setup: .env at the repo root with SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET,
- * DATABASE_URL. Then:  node scripts/import-artists.mjs [--min-popularity 50]
+ * Spotify's 2026 development-mode API no longer returns artist popularity or
+ * genres, so this uses Deezer's keyless public API instead:
+ *   - discovery: genre charts + overall chart + related-artist expansion
+ *   - popularity: nb_fan (pool ranked by fans)
+ *   - debut + genre: each artist's earliest album / album genre
+ * MusicBrainz (keyless, ~1 req/s) fills members / gender / country.
+ * The curated seed file (server/encore/artists.json) always wins on conflicts.
  *
- * MusicBrainz allows ~1 request/second — a 1000-artist run takes 25–40 min.
- * The curated seed file always wins on conflicts (its facts are hand-checked).
+ * Usage: node scripts/import-artists.mjs [--min-fans 150000] [--max 1200]
+ * Needs DATABASE_URL in .env (or env). Takes ~20-40 min, mostly MusicBrainz.
  */
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
 
-// ---------- env ----------
 const env = {};
 try {
   for (const line of readFileSync(new URL('../.env', import.meta.url), 'utf8').split(/\r?\n/)) {
@@ -22,180 +22,73 @@ try {
     if (m) env[m[1]] = m[2].trim();
   }
 } catch { /* fall back to process.env */ }
-const CLIENT_ID = env.SPOTIFY_CLIENT_ID || process.env.SPOTIFY_CLIENT_ID;
-const CLIENT_SECRET = env.SPOTIFY_CLIENT_SECRET || process.env.SPOTIFY_CLIENT_SECRET;
 const DATABASE_URL = env.DATABASE_URL || process.env.DATABASE_URL;
-const MIN_POP = Number((process.argv.find((a) => a.startsWith('--min-popularity')) || '').split(/[= ]/)[1] || 50);
-if (!CLIENT_ID || !CLIENT_SECRET || !DATABASE_URL) {
-  console.error('Missing SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET / DATABASE_URL (.env at repo root).');
-  process.exit(1);
-}
+const arg = (name, dflt) => Number((process.argv.find((a) => a.startsWith(name)) || '').split(/[= ]/)[1] || dflt);
+const MIN_FANS = arg('--min-fans', 150000);
+const MAX_POOL = arg('--max', 1200);
+if (!DATABASE_URL) { console.error('DATABASE_URL missing (.env at repo root).'); process.exit(1); }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// ---------- spotify ----------
-let spotifyToken = null;
-async function getToken() {
-  const res = await fetch('https://accounts.spotify.com/api/token', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      Authorization: 'Basic ' + Buffer.from(CLIENT_ID + ':' + CLIENT_SECRET).toString('base64'),
-    },
-    body: 'grant_type=client_credentials',
-  });
-  if (!res.ok) throw new Error('Spotify auth failed: ' + res.status + ' ' + (await res.text()));
-  spotifyToken = (await res.json()).access_token;
-}
-async function sp(path) {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const res = await fetch('https://api.spotify.com/v1' + path, {
-      headers: { Authorization: 'Bearer ' + spotifyToken },
-    });
-    if (res.status === 401) { await getToken(); continue; }
-    if (res.status === 429) {
-      const wait = (Number(res.headers.get('retry-after')) || 2) * 1000;
-      console.log('  (spotify rate limit, waiting ' + wait + 'ms)');
-      await sleep(wait); continue;
-    }
-    if (!res.ok) throw new Error('Spotify ' + path + ' -> ' + res.status);
-    return res.json();
+// ---------- deezer (keyless; ~50 req / 5 s) ----------
+async function dz(path) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await sleep(160);
+    try {
+      const res = await fetch('https://api.deezer.com' + path);
+      const data = await res.json();
+      if (data && data.error && data.error.code === 4) { await sleep(3000); continue; } // quota
+      return data;
+    } catch { await sleep(1500); }
   }
-  throw new Error('Spotify retries exhausted for ' + path);
+  return null;
+}
+
+/** Deezer genre name -> game genre (null = not used for the game). */
+export function mapDeezerGenre(name) {
+  const n = String(name || '').toLowerCase();
+  if (n === 'pop') return 'Pop';
+  if (n.includes('rap') || n.includes('hip hop')) return 'Hip-Hop';
+  if (n.includes('reggaeton') || n.includes('latin')) return 'Latin';
+  if (n === 'rock') return 'Rock';
+  if (n.includes('dance') || n.includes('electro') || n.includes('techno') || n.includes('house')) return 'Electronic';
+  if (n.includes('r&b')) return 'R&B';
+  if (n.includes('alternative')) return 'Alternative';
+  if (n.includes('folk')) return 'Folk';
+  if (n.includes('reggae')) return 'Reggae';
+  if (n.includes('jazz')) return 'Jazz';
+  if (n.includes('country')) return 'Country';
+  if (n.includes('metal')) return 'Metal';
+  if (n.includes('soul') || n.includes('funk')) return 'Soul';
+  if (n.includes('blues')) return 'Soul';
+  if (n.includes('asian')) return 'K-Pop';
+  if (n.includes('indie')) return 'Indie';
+  if (n.includes('punk')) return 'Punk';
+  return null;
 }
 
 // ---------- musicbrainz ----------
-const MB_UA = 'IzzysGameEncore/1.0 (game importer)';
+const MB_UA = 'IzzysGameEncore/1.0 (family game importer)';
 async function mb(path) {
-  await sleep(1100); // MusicBrainz rate limit: ~1 req/s
+  await sleep(1100);
   for (let attempt = 0; attempt < 3; attempt++) {
     const res = await fetch('https://musicbrainz.org/ws/2' + path, {
       headers: { 'User-Agent': MB_UA, Accept: 'application/json' },
-    });
+    }).catch(() => null);
+    if (!res) { await sleep(2000); continue; }
     if (res.status === 503) { await sleep(3000); continue; }
     if (!res.ok) return null;
     return res.json();
   }
   return null;
 }
-
-// ---------- genre mapping (exported for tests) ----------
-export function mapGenre(spotifyGenres) {
-  const g = (spotifyGenres || []).join(' ').toLowerCase();
-  if (!g) return null;
-  if (/k-?pop/.test(g)) return 'K-Pop';
-  if (/reggaeton|latin|corrido|banda|cumbia|bachata|mariachi/.test(g)) return 'Latin';
-  if (/hip hop|rap|drill|grime/.test(g)) return 'Hip-Hop';
-  if (/\br&b\b|neo soul|new jack swing/.test(g)) return 'R&B';
-  if (/\bsoul\b|motown|funk/.test(g)) return 'Soul';
-  if (/country|bluegrass|red dirt/.test(g)) return 'Country';
-  if (/metal|deathcore|metalcore/.test(g)) return 'Metal';
-  if (/punk|emo|hardcore/.test(g)) return 'Punk';
-  if (/reggae|dancehall|ska/.test(g)) return 'Reggae';
-  if (/jazz|swing|bossa/.test(g)) return 'Jazz';
-  if (/folk|americana|singer-songwriter/.test(g)) return 'Folk';
-  if (/edm|house|techno|electro|dubstep|trance|dance pop|big room|future bass|drum and bass/.test(g)) return 'Electronic';
-  if (/indie/.test(g)) return 'Indie';
-  if (/alternative|alt rock|garage rock|art rock|shoegaze/.test(g)) return 'Alternative';
-  if (/rock|grunge|britpop|new wave|psychedelic/.test(g)) return 'Rock';
-  if (/pop/.test(g)) return 'Pop';
-  return null;
-}
-
-const SEARCH_GENRES = [
-  'pop', 'rock', 'hip hop', 'rap', 'r&b', 'country', 'edm', 'house', 'indie',
-  'metal', 'punk', 'latin', 'reggaeton', 'k-pop', 'jazz', 'soul', 'folk',
-  'reggae', 'alternative rock', 'classic rock', 'dance pop', 'soft rock',
-  'new wave', 'grunge', 'britpop', 'singer-songwriter', 'trap', 'drill',
-  'afrobeats',
-];
-const PLAYLIST_TERMS = [
-  'top hits', 'all time hits', 'billboard hot 100', '80s hits', '90s hits',
-  '2000s hits', '2010s hits', 'classic rock hits', 'country hits', 'rap hits',
-  'rnb classics', 'edm hits', 'latin hits', 'kpop hits', 'one hit wonders',
-  'greatest songs of all time', 'oldies', 'throwback hits',
-];
-
-// An artist counts as "usable" if their own Spotify genre list maps onto one
-// of the game's genres — this filters the garbage the loose search matching
-// lets through, and guarantees a genre chip for every artist.
-function usable(a) {
-  return a && a.popularity >= MIN_POP && mapGenre(a.genres) !== null;
-}
-
-async function discover() {
-  const byId = new Map();
-  const add = (a) => { if (usable(a) && !byId.has(a.id)) byId.set(a.id, a); };
-
-  // Channel 1: genre-filtered artist search (unquoted — quoted form 400s now).
-  for (const genre of SEARCH_GENRES) {
-    for (const offset of [0, 50]) {
-      try {
-        const data = await sp('/search?type=artist&limit=50&offset=' + offset +
-          '&q=' + encodeURIComponent('genre:' + genre));
-        for (const a of data.artists.items) add(a);
-      } catch (e) { console.warn('  genre search failed:', genre, e.message); }
-      await sleep(250);
-    }
-    console.log('after genre "' + genre + '": ' + byId.size);
-  }
-
-  // Channel 2: mine community playlists for artist names, then resolve each
-  // unseen name through artist search (full objects incl. popularity/genres).
-  const names = new Map(); // lower name -> display name
-  for (const term of PLAYLIST_TERMS) {
-    try {
-      const found = await sp('/search?type=playlist&limit=5&q=' + encodeURIComponent(term));
-      for (const pl of (found.playlists.items || []).filter(Boolean)) {
-        try {
-          const tracks = await sp('/playlists/' + pl.id + '/tracks?limit=100&fields=items(track(artists(name)))');
-          for (const item of tracks.items || []) {
-            for (const art of item.track?.artists || []) {
-              if (art.name) names.set(art.name.toLowerCase(), art.name);
-            }
-          }
-        } catch { /* editorial playlists 404 for new apps — skip */ }
-        await sleep(250);
-      }
-    } catch (e) { console.warn('  playlist search failed:', term, e.message); }
-    console.log('after playlists "' + term + '": ' + names.size + ' names, ' + byId.size + ' artists');
-  }
-
-  const known = new Set([...byId.values()].map((a) => a.name.toLowerCase()));
-  const missing = [...names.entries()].filter(([k]) => !known.has(k));
-  console.log('resolving ' + missing.length + ' playlist-only names…');
-  let resolved = 0;
-  for (const [, display] of missing) {
-    try {
-      const data = await sp('/search?type=artist&limit=3&q=' + encodeURIComponent(display));
-      const exact = data.artists.items.find((a) => a.name.toLowerCase() === display.toLowerCase());
-      if (exact) { add(exact); resolved += 1; }
-    } catch { /* skip */ }
-    await sleep(200);
-  }
-  console.log('resolved ' + resolved + ' extra artists from playlists. total: ' + byId.size);
-  return [...byId.values()].sort((a, b) => b.popularity - a.popularity);
-}
-
-async function earliestReleaseYear(artistId) {
-  try {
-    const data = await sp('/artists/' + artistId + '/albums?include_groups=album,single&limit=50');
-    let min = null;
-    for (const album of data.items) {
-      const y = Number(String(album.release_date || '').slice(0, 4));
-      if (Number.isInteger(y) && y > 1900 && (!min || y < min)) min = y;
-    }
-    return min;
-  } catch { return null; }
-}
-
 async function musicbrainzFacts(name) {
   const search = await mb('/artist?limit=3&query=' + encodeURIComponent('artist:"' + name.replace(/"/g, '') + '"'));
   const hit = search && search.artists && search.artists.find((a) => a.score >= 90);
   if (!hit) return {};
   const facts = {
-    type: hit.type || null,                                  // Group | Person
-    gender: hit.gender ? hit.gender.toLowerCase() : null,    // persons only
+    type: hit.type || null,
+    gender: hit.gender ? hit.gender.toLowerCase() : null,
     country: hit.country || (hit.area && hit.area['iso-3166-1-codes'] && hit.area['iso-3166-1-codes'][0]) || null,
     begin: hit['life-span'] && Number(String(hit['life-span'].begin || '').slice(0, 4)) || null,
   };
@@ -209,31 +102,88 @@ async function musicbrainzFacts(name) {
   return facts;
 }
 
+// ---------- discovery ----------
+async function discover() {
+  const byId = new Map(); // deezer id -> {artist, genre|null}
+  const add = (a, genre) => {
+    if (!a || !a.id || !a.name) return;
+    const existing = byId.get(a.id);
+    if (existing) { if (!existing.genre && genre) existing.genre = genre; return; }
+    byId.set(a.id, { id: a.id, name: a.name, fans: a.nb_fan || 0, picture: a.picture_medium || '', genre: genre || null });
+  };
+
+  const genres = await dz('/genre');
+  const usableGenres = (genres.data || [])
+    .map((g) => ({ id: g.id, game: mapDeezerGenre(g.name), name: g.name }))
+    .filter((g) => g.game && g.id !== 0);
+  console.log('Deezer genres in play:', usableGenres.map((g) => g.name + '->' + g.game).join(', '));
+
+  for (const g of usableGenres) {
+    const top = await dz('/genre/' + g.id + '/artists');
+    for (const a of top.data || []) add(a, g.game);
+    console.log('after genre ' + g.name + ': ' + byId.size);
+  }
+  const chart = await dz('/chart/0/artists?limit=100');
+  for (const a of chart.data || []) add(a, null);
+
+  // Expansion: related artists of the current top names (one hop).
+  const seedsForExpansion = [...byId.values()].sort((x, y) => y.fans - x.fans).slice(0, 250);
+  for (const s of seedsForExpansion) {
+    const rel = await dz('/artist/' + s.id + '/related?limit=20');
+    for (const a of rel.data || []) {
+      if ((a.nb_fan || 0) >= MIN_FANS) add(a, null);
+    }
+  }
+  console.log('after related expansion: ' + byId.size);
+  return [...byId.values()];
+}
+
 // ---------- main ----------
 const { Pool } = pg;
 const pool = new Pool({ connectionString: DATABASE_URL, ssl: { rejectUnauthorized: false } });
 const seed = JSON.parse(readFileSync(new URL('../server/encore/artists.json', import.meta.url), 'utf8')).artists;
 const seedByName = new Map(seed.map((a) => [a.name.toLowerCase(), a]));
 
-await getToken();
-console.log('Spotify authenticated. Discovering artists (min popularity ' + MIN_POP + ')…');
+console.log('Discovering artists on Deezer (min fans ' + MIN_FANS + ')…');
 let found = await discover();
-const MAX_ENRICH = Number((process.argv.find((a) => a.startsWith('--max')) || '').split(/[= ]/)[1] || 1200);
-if (found.length > MAX_ENRICH) found = found.slice(0, MAX_ENRICH);
-console.log('Total discovered: ' + found.length + ' (enrich cap ' + MAX_ENRICH + '). Enriching (MusicBrainz ~1/s — grab a coffee)…');
+
+// fans can be missing on genre-chart entries — backfill from artist detail
+for (const a of found) {
+  if (!a.fans) {
+    const detail = await dz('/artist/' + a.id);
+    a.fans = (detail && detail.nb_fan) || 0;
+    if (detail && !a.picture) a.picture = detail.picture_medium || '';
+  }
+}
+found = found.filter((a) => a.fans >= MIN_FANS).sort((x, y) => y.fans - x.fans).slice(0, MAX_POOL);
+console.log('Pool after fan filter/cap: ' + found.length + '. Enriching (Deezer albums + MusicBrainz ~1/s)…');
 
 const finals = [];
 let i = 0;
 for (const a of found) {
   i += 1;
   const curated = seedByName.get(a.name.toLowerCase());
-  const genre = curated?.genre || mapGenre(a.genres);
-  if (!genre) { continue; } // no usable genre signal -> skip
   let debut = curated?.debut || null;
+  let genre = curated?.genre || a.genre || null;
   let members = curated?.members || null;
   let gender = curated?.gender || null;
   let country = curated?.country || null;
-  if (!debut) debut = await earliestReleaseYear(a.id);
+
+  if (!debut || !genre) {
+    const albums = await dz('/artist/' + a.id + '/albums?limit=50');
+    const items = (albums && albums.data) || [];
+    const years = items.map((x) => Number(String(x.release_date || '').slice(0, 4))).filter((y) => y > 1900);
+    if (!debut && years.length) debut = Math.min(...years);
+    if (!genre && items.length) {
+      const gid = items[0].genre_id;
+      if (gid > 0) {
+        const gd = await dz('/genre/' + gid);
+        genre = mapDeezerGenre(gd && gd.name);
+      }
+    }
+  }
+  if (!genre) continue;
+
   if (!members || !gender || !country || !debut) {
     const facts = await musicbrainzFacts(a.name);
     if (!country) country = facts.country || null;
@@ -241,23 +191,22 @@ for (const a of found) {
     if (!gender) gender = facts.type === 'Group' ? 'mixed' : (facts.gender || null);
     if (!members) members = facts.type === 'Group' ? (facts.members || 4) : 1;
   }
-  if (!debut || !gender || !country) { continue; } // not enough verified data
+  if (!debut || !gender || !country) continue;
+
   finals.push({
     name: a.name, debut, members: members || 1, gender, genre, country,
-    spotifyPopularity: a.popularity,
-    imageUrl: (a.images && a.images[0] && a.images[0].url) || '',
+    fans: a.fans, imageUrl: a.picture || '',
   });
   if (i % 25 === 0) console.log('  enriched ' + i + '/' + found.length + ' (kept ' + finals.length + ')');
 }
 
-// Curated seed entries always present even if discovery missed them.
 for (const s of seed) {
   if (!finals.some((f) => f.name.toLowerCase() === s.name.toLowerCase())) {
-    finals.push({ ...s, spotifyPopularity: Math.max(1, 101 - s.popularity), imageUrl: '' });
+    finals.push({ ...s, fans: Math.max(1, 300 - s.popularity) * 10000, imageUrl: '' });
   }
 }
 
-finals.sort((x, y) => y.spotifyPopularity - x.spotifyPopularity || x.name.localeCompare(y.name));
+finals.sort((x, y) => y.fans - x.fans || x.name.localeCompare(y.name));
 console.log('Writing ' + finals.length + ' artists to the database…');
 await pool.query(`CREATE TABLE IF NOT EXISTS encore_artists (
   id SERIAL PRIMARY KEY, name TEXT UNIQUE NOT NULL, debut INT NOT NULL,
@@ -270,12 +219,11 @@ for (let rank = 0; rank < finals.length; rank++) {
   const f = finals[rank];
   await pool.query(
     `INSERT INTO encore_artists (name, debut, members, gender, genre, country, spotify_popularity, popularity_rank, image_url)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-     ON CONFLICT (name) DO NOTHING`,
-    [f.name, f.debut, f.members, f.gender, f.genre, f.country, f.spotifyPopularity, rank + 1, f.imageUrl]
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (name) DO NOTHING`,
+    [f.name, f.debut, f.members, f.gender, f.genre, f.country, Math.min(100, Math.round(f.fans / 200000)), rank + 1, f.imageUrl]
   );
 }
 const count = await pool.query('SELECT COUNT(*)::int AS n FROM encore_artists');
 console.log('Done: ' + count.rows[0].n + ' artists in the pool.');
-console.log('Restart/redeploy the arcade (or POST /api/encore/reload-pool while logged in) to load them.');
+console.log('Redeploy or POST /api/encore/reload-pool (logged in) to load them.');
 await pool.end();
