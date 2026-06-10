@@ -28,19 +28,16 @@ function applyTheme(theme) {
     meta.setAttribute("content", activeTheme === "pink" ? pinkThemeColor : darkThemeColor);
   }
 
-  document.querySelectorAll(".theme-toggle-input").forEach((input) => {
-    input.checked = activeTheme === "dark";
-  });
-
-  document.querySelectorAll("[data-theme-mode-label]").forEach((label) => {
-    label.textContent = activeTheme === "dark" ? "Dark" : "Pink";
+  document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
+    button.textContent = activeTheme === "dark" ? "\u{1F338}" : "\u{1F319}";
+    button.title = activeTheme === "dark" ? "Back to pink mode" : "Dark mode";
   });
 }
 
 function wireThemeControls() {
-  document.querySelectorAll(".theme-toggle-input").forEach((input) => {
-    input.addEventListener("change", () => {
-      const nextTheme = input.checked ? "dark" : "pink";
+  document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const nextTheme = document.documentElement.dataset.theme === "dark" ? "pink" : "dark";
       applyTheme(nextTheme);
       storeTheme(nextTheme);
     });

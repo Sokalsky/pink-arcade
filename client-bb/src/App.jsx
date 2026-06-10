@@ -9,6 +9,7 @@ import HUD from "./components/HUD";
 import Scoreboard from "./components/Scoreboard";
 import SuitIcon from "./components/SuitIcon";
 import Card from "./components/Card";
+import ThemeButton from "./components/ThemeButton";
 
 // Arcade integration: shared login + same-origin /bugger socket namespace.
 const arcadeToken = localStorage.getItem("arcade_token");
@@ -30,9 +31,7 @@ function applyArcadeTheme(t) {
   localStorage.setItem("arcade_theme", t);
 }
 applyArcadeTheme(localStorage.getItem("arcade_theme") || "pink");
-function toggleArcadeTheme() {
-  applyArcadeTheme(document.body.classList.contains("theme-dark") ? "pink" : "dark");
-}
+
 
 // ===============================
 // HELPERS
@@ -408,7 +407,6 @@ export default function App() {
           playerName={playerName}
           roomCode={roomCode} setRoomCode={setRoomCode}
           createRoom={createRoom} joinRoom={joinRoom}
-          toggleTheme={toggleArcadeTheme}
         />
       </>
     );
@@ -420,7 +418,7 @@ export default function App() {
       <>
         {invitePopEl}
         <a className="arcade-link" href="/">🌸 Izzy’s Game</a>
-        <button className="theme-btn" onClick={toggleArcadeTheme} title="Toggle dark mode">◐</button>
+        <ThemeButton />
         <Lobby
           room={room} roomCode={roomCode} myId={myId}
           readyPlayers={readyPlayers} isReady={isReady} isHost={isHost}
@@ -435,7 +433,7 @@ export default function App() {
     <div className="app-root">
       {invitePopEl}
       <a className="arcade-link" href="/">🌸 Izzy’s Game</a>
-      <button className="theme-btn" onClick={toggleArcadeTheme} title="Toggle dark mode">◐</button>
+      <ThemeButton />
       <div className="game-table">
         <InfoBar roundData={roundData} bidding={bidding} phase={phase} totalBids={totalBidsVal} />
 

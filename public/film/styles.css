@@ -1014,3 +1014,14 @@ html[data-theme="pink"] .answer-slot {
   white-space: nowrap;
 }
 @media (max-width: 640px) { .brand-sub { display: none; } }
+
+/* emoji theme toggle (site-wide convention) */
+.theme-emoji-btn {
+  cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  width: 38px; height: 38px;
+  font-size: 1.05rem; line-height: 1;
+}
+.theme-emoji-btn:hover { background: var(--surface-hover); }

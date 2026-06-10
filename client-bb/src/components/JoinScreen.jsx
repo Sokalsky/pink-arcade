@@ -1,12 +1,13 @@
 import React from "react";
+import ThemeButton from "./ThemeButton";
 
-export default function JoinScreen({ playerName, roomCode, setRoomCode, createRoom, joinRoom, toggleTheme }) {
+export default function JoinScreen({ playerName, roomCode, setRoomCode, createRoom, joinRoom }) {
   const canSubmit = Boolean(roomCode);
 
   return (
     <div className="app-root">
       <a className="arcade-link" href="/">🌸 Izzy’s Game</a>
-      <button className="theme-btn" onClick={toggleTheme} title="Toggle dark mode">◐</button>
+      <ThemeButton />
       <div className="screen-join">
         <div className="join-ambient">
           <div className="ambient-suit s1">♠</div>
