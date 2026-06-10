@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 const seedFile = new URL("../../public/film/data/puzzles.json", import.meta.url);
 const GRID_CLUE_TYPE_LIMITS = {
   actor: 6,
-  director: 1
+  director: 1,
+  quote: 3
 };
 const EXCLUDED_GRID_CLUE_TYPES = new Set(["writer", "composer"]);
 const LINK_CLUE_TYPES = new Set(["actor", "director"]);
@@ -17,12 +18,48 @@ const LOW_QUALITY_KEYWORDS = new Set([
   "admiring",
   "cliche",
   "duringcreditsstinger",
-  "dubious"
+  "dubious",
+  // TMDB meta-tags that say nothing about the movie itself
+  "womandirector",
+  "independentfilm",
+  "criticallyacclaimed",
+  "cultfilm",
+  "cultclassic",
+  "blockbuster",
+  "remake",
+  "sequel",
+  "prequel",
+  "spinoff",
+  "reboot",
+  "liveaction",
+  "liveactionremake",
+  "liveactionandanimation",
+  "3d",
+  "imax",
+  "shortfilm",
+  "bmovie",
+  "directorialdebut",
+  "ensemblecast",
+  "femaleprotagonist",
+  "maleprotagonist",
+  "strongfemalelead",
+  "voiceover",
+  "narration",
+  "nonlineartimeline",
+  "titlespokenbycharacter",
+  "famousscore",
+  "oscarwinner",
+  "blackandwhite"
 ]);
 const ROW_FILLER_CLUE_TYPE_LIMITS = {
   character: 2,
-  genre: 1
+  genre: 1,
+  quote: 1
 };
+// Keyword-ish filler values shared by more than this many clue rows are too
+// generic to anchor a tile ("violence" links to half the bank).
+const MAX_FILLER_VALUE_SPREAD = 10;
+const KEYWORD_DERIVED_CLUE_TYPES = new Set(["keyword", "setting", "location", "prop", "theme"]);
 const MIN_FILLER_CARD_WORDS = 2;
 const MAX_FILLER_CARD_WORDS = 3;
 const RECENT_PUZZLE_HISTORY_LIMIT = 50;
@@ -38,14 +75,14 @@ const PUZZLE_DIFFICULTY_PROFILES = [
     targetClueDifficulty: 2,
     quota: 0.3,
     fillerTypeWeights: {
-      genre: 10,
       character: 9,
-      keyword: 7,
-      location: 5,
-      setting: 5,
-      prop: 4,
-      theme: 3,
-      quote: 2
+      setting: 9,
+      location: 9,
+      prop: 8,
+      genre: 6,
+      theme: 5,
+      quote: 5,
+      keyword: 4
     }
   },
   {
@@ -55,14 +92,14 @@ const PUZZLE_DIFFICULTY_PROFILES = [
     targetClueDifficulty: 3,
     quota: 0.45,
     fillerTypeWeights: {
-      character: 9,
-      keyword: 8,
-      genre: 7,
-      location: 7,
-      setting: 7,
-      prop: 6,
-      theme: 5,
-      quote: 4
+      character: 8,
+      setting: 8,
+      location: 8,
+      prop: 8,
+      quote: 7,
+      theme: 7,
+      keyword: 5,
+      genre: 4
     }
   },
   {
@@ -2230,6 +2267,11 @@ function getClueCardText(clue) {
     return formatKeywordClueText(clue.displayText || clue.value);
   }
 
+  if (clueType === "quote") {
+    const text = String(clue.hintText || clue.displayText || clue.value).trim().replace(/^["\u201c]|["\u201d]$/g, "");
+    return "\u201c" + text + "\u201d";
+  }
+
   return clue.hintText || clue.displayText || clue.value;
 }
 
@@ -2253,14 +2295,35 @@ function buildPuzzleCandidatesFromClues(rows, limit, options = {}) {
       title: row.movieTitle,
       year: row.movieYear
     };
+    let clueType = row.clueType;
+    let displayText = row.displayText || row.value;
+    let hintText = row.hintText || row.displayText || row.value;
+
+    // TMDB keywords: drop the junk, classify the rest so setting/location/
+    // prop/theme tiles exist (the difficulty profiles already weight them).
+    if (normalizeClueType(clueType) === "keyword") {
+      if (LOW_QUALITY_KEYWORDS.has(normalizeClueValue(row.value).replace(/\s+/g, ""))) {
+        continue;
+      }
+      clueType = classifyKeywordType(row.value);
+    }
+
+    // Genre alone matches half the bank. Anchor it to the movie's decade
+    // ("1990s Animation") so the tile actually narrows things down.
+    if (normalizeClueType(clueType) === "genre" && Number.isInteger(row.movieYear)) {
+      const decade = Math.floor(row.movieYear / 10) * 10;
+      displayText = decade + "s " + (row.displayText || row.value);
+      hintText = row.displayText || row.value;
+    }
+
     const clue = {
       id: row.id,
       movieId: row.movieId,
-      clueType: row.clueType,
+      clueType,
       value: row.value,
       normalizedValue: row.normalizedValue,
-      displayText: row.displayText || row.value,
-      hintText: row.hintText || row.displayText || row.value,
+      displayText,
+      hintText,
       imageUrl: row.imageUrl || "",
       imageSource: row.imageSource || "",
       externalId: row.externalId || "",
@@ -2271,6 +2334,17 @@ function buildPuzzleCandidatesFromClues(rows, limit, options = {}) {
     movies.set(movie.id, movie);
     appendMapArray(cluesByMovie, movie.id, clue);
     appendMapArray(cluesByValue, clue.normalizedValue, clue);
+  }
+
+  // How many different movies share each clue value — used to refuse fillers
+  // that are too generic to identify anything.
+  for (const clues of cluesByMovie.values()) {
+    for (const clue of clues) {
+      if (KEYWORD_DERIVED_CLUE_TYPES.has(clue.clueType)) {
+        const sharers = cluesByValue.get(clue.normalizedValue) || [];
+        clue.valueSpread = new Set(sharers.map((c) => c.movieId)).size;
+      }
+    }
   }
 
   const candidates = [];
@@ -2488,6 +2562,7 @@ function selectFillerClues(movieClues, sharedClue, currentTally, currentUsedTile
       clue.id !== sharedClue.id &&
       clue.normalizedValue !== sharedClue.normalizedValue &&
       !FILLER_EXCLUDED_CLUE_TYPES.has(clue.clueType) &&
+      !(KEYWORD_DERIVED_CLUE_TYPES.has(clue.clueType) && clue.valueSpread > MAX_FILLER_VALUE_SPREAD) &&
       !isLowQualityFillerClue(clue) &&
       !isAnswerLeakingClue(clue, forbiddenMovies)
     ))
@@ -2552,6 +2627,10 @@ function isLowQualityFillerClue(clue) {
 
 function hasCompactFillerCardText(clue) {
   const wordCount = countVisibleWords(getClueCardText(clue));
+  if (normalizeClueType(clue.clueType) === "quote") {
+    // Taglines are movie-specific gold but naturally longer than other tiles.
+    return wordCount >= 3 && wordCount <= 9;
+  }
   return wordCount >= MIN_FILLER_CARD_WORDS && wordCount <= MAX_FILLER_CARD_WORDS;
 }
 
@@ -2851,11 +2930,11 @@ function clueTypeRank(clueType) {
 function fillerClueTypeRank(clueType) {
   const ranks = {
     quote: 8,
-    keyword: 7,
-    setting: 6,
-    location: 6,
-    prop: 6,
-    theme: 5,
+    setting: 7,
+    location: 7,
+    prop: 7,
+    theme: 6,
+    keyword: 5,
     character: 4,
     genre: 3
   };
@@ -3089,6 +3168,65 @@ function isUsefulKeyword(keyword) {
     !LOW_QUALITY_KEYWORDS.has(normalizeClueValue(name).replace(/\s+/g, ""));
 }
 
+// ---------------------------------------------------------------------------
+// Keyword classification: TMDB keywords are one undifferentiated pile. Sorting
+// them into setting / location / prop / theme lets the difficulty profiles
+// (which already weight those types) actually fire, and makes tiles read as
+// movie-specific instead of tag soup.
+// ---------------------------------------------------------------------------
+const KEYWORD_LOCATION_TERMS = new Set([
+  "new york", "new york city", "los angeles", "san francisco", "las vegas",
+  "chicago", "miami", "boston", "seattle", "new orleans", "washington dc",
+  "texas", "california", "alaska", "hawaii", "paris", "paris france", "london",
+  "london england", "rome", "venice", "tokyo", "japan", "china", "hong kong",
+  "india", "mexico", "brazil", "australia", "africa", "egypt", "england",
+  "scotland", "ireland", "italy", "france", "germany", "russia", "vietnam",
+  "antarctica", "amazon", "sahara", "himalayas", "alps"
+]);
+const KEYWORD_SETTING_TERMS = new Set([
+  "high school", "college", "university", "boarding school", "summer camp",
+  "hospital", "prison", "courtroom", "small town", "suburbs", "outer space",
+  "space station", "submarine", "cruise ship", "desert island", "jungle",
+  "arctic", "underwater", "casino", "hotel", "wedding", "christmas",
+  "halloween", "thanksgiving", "world war ii", "world war i", "cold war",
+  "victorian era", "medieval times", "wild west", "great depression",
+  "beach", "farm", "circus", "carnival", "theme park", "amusement park",
+  "zoo", "museum", "mansion", "castle", "white house", "wall street",
+  "courthouse", "airport", "subway", "lighthouse", "vineyard", "bakery",
+  "restaurant", "diner", "motel", "trailer park", "orphanage", "monastery",
+  "1920s", "1930s", "1940s", "1950s", "1960s", "1970s", "1980s", "1990s"
+]);
+const KEYWORD_PROP_TERMS = new Set([
+  "time machine", "spaceship", "spacecraft", "robot", "dinosaur", "treasure",
+  "sword", "lightsaber", "magic wand", "train", "motorcycle", "helicopter",
+  "piano", "chess", "typewriter", "camera", "diamond", "gold", "bomb",
+  "briefcase", "map", "diary", "letter", "ring", "crown", "mask", "puppet",
+  "video game", "board game", "telescope", "microscope", "sports car",
+  "hot air balloon", "violin", "guitar", "surfboard", "skateboard"
+]);
+const KEYWORD_THEME_TERMS = new Set([
+  "revenge", "redemption", "coming of age", "friendship", "betrayal",
+  "survival", "heist", "time travel", "undercover", "amnesia", "road trip",
+  "fish out of water", "rags to riches", "forbidden love", "love triangle",
+  "mistaken identity", "body swap", "con artist", "serial killer",
+  "haunted house", "zombie", "vampire", "werewolf", "ghost", "alien",
+  "superhero", "dystopia", "post apocalyptic future", "artificial intelligence",
+  "virtual reality", "parallel world", "secret identity", "double life",
+  "underdog", "rivalry", "kidnapping", "hostage", "escape", "treasure hunt",
+  "martial arts", "sibling rivalry", "father son relationship",
+  "mother daughter relationship", "unlikely friendship", "talking animals"
+]);
+
+function classifyKeywordType(value) {
+  const spaced = normalizeClueValue(String(value || ""));
+  if (KEYWORD_LOCATION_TERMS.has(spaced)) return "location";
+  if (KEYWORD_SETTING_TERMS.has(spaced)) return "setting";
+  if (KEYWORD_PROP_TERMS.has(spaced)) return "prop";
+  if (KEYWORD_THEME_TERMS.has(spaced)) return "theme";
+  if (/(^| )(city|island|hotel|school|prison|hospital|station)$/.test(spaced)) return "setting";
+  return "keyword";
+}
+
 function formatKeywordClueText(value) {
   const text = String(value || "").trim();
   const replacements = new Map([
@@ -3259,3 +3397,6 @@ function throwBadPuzzle(message) {
   error.statusCode = 400;
   throw error;
 }
+
+// Exported for tests: pure helpers with no I/O.
+export { classifyKeywordType, buildPuzzleCandidatesFromClues, formatKeywordClueText };
