@@ -1,5 +1,5 @@
 /**
- * 🌸 Pink Arcade — one server for the whole game site.
+ * 🌸 Izzy's Game — one server for the whole game site.
  *   /            hub menu (login, game picker, profile, leaderboards)
  *   /euchre/     Euchre             (socket namespace /euchre)
  *   /bugger/     Bugger Bridge      (socket namespace /bugger)
@@ -161,7 +161,7 @@ export async function main(opts = {}) {
   app.get('/bugger', (req, res) => res.redirect('/bugger/'));
 
   const port = opts.port != null ? opts.port : (process.env.PORT || 3000);
-  server.listen(port, () => console.log('🌸 Pink Arcade listening on :' + port));
+  server.listen(port, () => console.log("🌸 Izzy's Game listening on :" + port));
   return { app, server, io, store, pool, rooms };
 }
 
