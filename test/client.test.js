@@ -24,7 +24,7 @@ test('jsdom client: register, host, play full game vs bots via DOM', { timeout: 
   const port = server.address().port;
   const base = 'http://127.0.0.1:' + port;
   t.after(() => {
-    for (const room of rooms.rooms.values()) room.destroyTimers();
+    rooms.shutdown();
     io.close(); server.close();
   });
 

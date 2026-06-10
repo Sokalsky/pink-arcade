@@ -50,6 +50,30 @@ CREATE TABLE IF NOT EXISTS euchre_game_events (
   payload JSONB NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS euchre_game_state (
+  room_code TEXT PRIMARY KEY,
+  game_id INT,
+  state JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS friendships (
+  id SERIAL PRIMARY KEY,
+  requester_id INT NOT NULL REFERENCES users(id),
+  addressee_id INT NOT NULL REFERENCES users(id),
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  responded_at TIMESTAMPTZ,
+  UNIQUE (requester_id, addressee_id)
+);
+CREATE TABLE IF NOT EXISTS game_invites (
+  id SERIAL PRIMARY KEY,
+  from_user_id INT NOT NULL REFERENCES users(id),
+  to_user_id INT NOT NULL REFERENCES users(id),
+  game TEXT NOT NULL,
+  room_code TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 `;
 
 export function makeSharedPool() {
@@ -69,7 +93,14 @@ export function createPgStore(pool) {
     async init() {
       for (const stmt of EUCHRE_SCHEMA.split(';')) {
         const s = stmt.trim();
-        if (s) await q(s);
+        if (!s) continue;
+        try {
+          await q(s);
+        } catch (e) {
+          // pg-mem (tests) throws on CREATE TABLE IF NOT EXISTS for tables that
+          // already exist; real Postgres does not. Re-throw anything else.
+          if (!/already exists|Not supported/i.test(e.message)) throw e;
+        }
       }
     },
     async createUser(username, passwordHash) {
@@ -166,6 +197,103 @@ export function createPgStore(pool) {
       );
       return Object.assign({}, games[0], { events: ev.rows });
     },
+
+    // ---------- euchre game-state persistence (pause/resume, restarts) ----------
+    async saveEuchreState(roomCode, gameId, state) {
+      await q(
+        `INSERT INTO euchre_game_state (room_code, game_id, state, updated_at)
+         VALUES ($1, $2, $3, now())
+         ON CONFLICT (room_code) DO UPDATE SET game_id = $2, state = $3, updated_at = now()`,
+        [roomCode, gameId, JSON.stringify(state)]
+      );
+    },
+    async deleteEuchreState(roomCode) {
+      await q('DELETE FROM euchre_game_state WHERE room_code = $1', [roomCode]);
+    },
+    async loadEuchreStates() {
+      const r = await q('SELECT room_code, game_id, state, updated_at FROM euchre_game_state');
+      const dayAgo = Date.now() - 24 * 3600 * 1000;
+      return r.rows.filter((row) => new Date(row.updated_at).getTime() > dayAgo);
+    },
+
+    // ---------- friendships ----------
+    async getFriendship(a, b) {
+      const r = await q(
+        `SELECT * FROM friendships
+         WHERE (requester_id = $1 AND addressee_id = $2) OR (requester_id = $2 AND addressee_id = $1)`,
+        [a, b]
+      );
+      return r.rows[0] || null;
+    },
+    async createFriendRequest(requesterId, addresseeId) {
+      const r = await q(
+        'INSERT INTO friendships (requester_id, addressee_id) VALUES ($1, $2) RETURNING *',
+        [requesterId, addresseeId]
+      );
+      return r.rows[0];
+    },
+    async acceptFriendRequest(id) {
+      await q("UPDATE friendships SET status = 'accepted', responded_at = now() WHERE id = $1", [id]);
+    },
+    async deleteFriendship(id) {
+      await q('DELETE FROM friendships WHERE id = $1', [id]);
+    },
+    async listFriends(uid) {
+      const r = await q(
+        `SELECT f.id AS friendship_id, f.requester_id, f.addressee_id, u.id, u.username
+         FROM friendships f
+         JOIN users u ON u.id = (CASE WHEN f.requester_id = $1 THEN f.addressee_id ELSE f.requester_id END)
+         WHERE (f.requester_id = $1 OR f.addressee_id = $1) AND f.status = 'accepted'
+         ORDER BY u.username`,
+        [uid]
+      );
+      return r.rows;
+    },
+    async listFriendRequests(uid) {
+      const incoming = await q(
+        `SELECT f.id, u.id AS user_id, u.username, f.created_at FROM friendships f
+         JOIN users u ON u.id = f.requester_id
+         WHERE f.addressee_id = $1 AND f.status = 'pending' ORDER BY f.created_at`,
+        [uid]
+      );
+      const outgoing = await q(
+        `SELECT f.id, u.id AS user_id, u.username, f.created_at FROM friendships f
+         JOIN users u ON u.id = f.addressee_id
+         WHERE f.requester_id = $1 AND f.status = 'pending' ORDER BY f.created_at`,
+        [uid]
+      );
+      return { incoming: incoming.rows, outgoing: outgoing.rows };
+    },
+
+    // ---------- game invites ----------
+    async createInvite(fromUserId, toUserId, game, roomCode) {
+      const existing = await q(
+        `SELECT id FROM game_invites
+         WHERE from_user_id = $1 AND to_user_id = $2 AND game = $3 AND room_code = $4 AND status = 'pending'`,
+        [fromUserId, toUserId, game, roomCode]
+      );
+      if (existing.rows[0]) return existing.rows[0];
+      const r = await q(
+        'INSERT INTO game_invites (from_user_id, to_user_id, game, room_code) VALUES ($1,$2,$3,$4) RETURNING *',
+        [fromUserId, toUserId, game, roomCode]
+      );
+      return r.rows[0];
+    },
+    async listPendingInvites(uid) {
+      const r = await q(
+        `SELECT i.id, i.game, i.room_code, i.created_at, u.username AS from_username
+         FROM game_invites i JOIN users u ON u.id = i.from_user_id
+         WHERE i.to_user_id = $1 AND i.status = 'pending'
+         ORDER BY i.created_at DESC`,
+        [uid]
+      );
+      // Invites older than 2 hours are stale (filtered in JS: pg-mem lacks interval math).
+      const cutoff = Date.now() - 2 * 3600 * 1000;
+      return r.rows.filter((row) => new Date(row.created_at).getTime() > cutoff);
+    },
+    async dismissInvite(id, uid) {
+      await q("UPDATE game_invites SET status = 'dismissed' WHERE id = $1 AND to_user_id = $2", [id, uid]);
+    },
   };
 }
 
@@ -187,7 +315,10 @@ export function createMemStore() {
   const games = [];
   const gamePlayers = [];
   const gameEvents = [];
-  let userId = 0, gameId = 0;
+  const friendships = [];
+  const invites = [];
+  const euchreStates = new Map();
+  let userId = 0, gameId = 0, friendshipId = 0, inviteId = 0;
   return {
     kind: 'memory',
     async init() {},
@@ -264,6 +395,65 @@ export function createMemStore() {
         players: gamePlayers.filter((p) => p.game_id === id),
         events: gameEvents.filter((e) => e.game_id === id).sort((a, b) => a.seq - b.seq),
       });
+    },
+
+    async saveEuchreState(roomCode, gid, state) { euchreStates.set(roomCode, { room_code: roomCode, game_id: gid, state, updated_at: new Date() }); },
+    async deleteEuchreState(roomCode) { euchreStates.delete(roomCode); },
+    async loadEuchreStates() { return Array.from(euchreStates.values()); },
+
+    async getFriendship(a, b) {
+      return friendships.find((f) =>
+        (f.requester_id === a && f.addressee_id === b) || (f.requester_id === b && f.addressee_id === a)) || null;
+    },
+    async createFriendRequest(requesterId, addresseeId) {
+      const f = { id: ++friendshipId, requester_id: requesterId, addressee_id: addresseeId, status: 'pending', created_at: new Date(), responded_at: null };
+      friendships.push(f);
+      return f;
+    },
+    async acceptFriendRequest(id) {
+      const f = friendships.find((x) => x.id === id);
+      if (f) { f.status = 'accepted'; f.responded_at = new Date(); }
+    },
+    async deleteFriendship(id) {
+      const i = friendships.findIndex((x) => x.id === id);
+      if (i !== -1) friendships.splice(i, 1);
+    },
+    async listFriends(uid) {
+      return friendships.filter((f) => f.status === 'accepted' && (f.requester_id === uid || f.addressee_id === uid))
+        .map((f) => {
+          const otherId = f.requester_id === uid ? f.addressee_id : f.requester_id;
+          const u = users.find((x) => x.id === otherId);
+          return { friendship_id: f.id, requester_id: f.requester_id, addressee_id: f.addressee_id, id: otherId, username: u ? u.username : '?' };
+        });
+    },
+    async listFriendRequests(uid) {
+      const mk = (f, otherId) => {
+        const u = users.find((x) => x.id === otherId);
+        return { id: f.id, user_id: otherId, username: u ? u.username : '?', created_at: f.created_at };
+      };
+      return {
+        incoming: friendships.filter((f) => f.status === 'pending' && f.addressee_id === uid).map((f) => mk(f, f.requester_id)),
+        outgoing: friendships.filter((f) => f.status === 'pending' && f.requester_id === uid).map((f) => mk(f, f.addressee_id)),
+      };
+    },
+    async createInvite(fromUserId, toUserId, game, roomCode) {
+      const ex = invites.find((i) => i.from_user_id === fromUserId && i.to_user_id === toUserId && i.game === game && i.room_code === roomCode && i.status === 'pending');
+      if (ex) return ex;
+      const inv = { id: ++inviteId, from_user_id: fromUserId, to_user_id: toUserId, game, room_code: roomCode, status: 'pending', created_at: new Date() };
+      invites.push(inv);
+      return inv;
+    },
+    async listPendingInvites(uid) {
+      const cutoff = Date.now() - 2 * 3600 * 1000;
+      return invites.filter((i) => i.to_user_id === uid && i.status === 'pending' && i.created_at.getTime() > cutoff)
+        .map((i) => {
+          const u = users.find((x) => x.id === i.from_user_id);
+          return { id: i.id, game: i.game, room_code: i.room_code, created_at: i.created_at, from_username: u ? u.username : '?' };
+        });
+    },
+    async dismissInvite(id, uid) {
+      const i = invites.find((x) => x.id === id && x.to_user_id === uid);
+      if (i) i.status = 'dismissed';
     },
   };
 }

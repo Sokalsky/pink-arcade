@@ -23,6 +23,14 @@ game, shared accounts, and one Postgres database.
   The choice is shared site-wide via `arcade_theme` in localStorage.
 - **BB client** is React/Vite, built to `public/bugger/` (committed, so deploys
   don't require a client build). Rebuild after editing: `npm run build:bb`.
+- **Friends & invites.** Request/accept friendships, see who's online, and invite
+  friends from any game lobby — online friends get a live popup with a Join
+  button; offline friends see the invite on the hub when they log in.
+- **Pause & resume.** Any seated player can pause a Euchre game — bots freeze and
+  the table locks until someone resumes. Euchre games are saved to the database
+  after every move, so they survive server restarts (they come back paused;
+  resume from the hub's "Your active games"). Bugger Bridge has always saved
+  continuously — its games are resumable for 24h by rejoining the room.
 
 ## Deploy on Railway (important: reuse the BB database!)
 

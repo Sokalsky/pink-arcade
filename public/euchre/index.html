@@ -79,6 +79,8 @@
       <button class="btn primary big" id="btn-start">Start game</button>
       <button class="btn ghost" id="btn-leave-lobby">Leave</button>
     </div>
+    <h3 class="invite-h">Invite friends</h3>
+    <div id="lobby-friends">Loading…</div>
     <p class="form-error" id="lobby-error"></p>
   </div>
 </section>
@@ -121,7 +123,18 @@
       <div id="hand-info"></div>
     </div>
 
+    <button id="btn-pause" class="hidden">⏸ Pause</button>
     <button id="btn-leave-game" title="Leave game">⚙</button>
+
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="card-panel overlay-panel">
+        <h2>⏸ Game paused</h2>
+        <p>Cards are frozen — nobody can play until someone resumes.</p>
+        <div class="overlay-actions">
+          <button class="btn primary big" id="btn-resume-overlay">▶ Resume</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <aside id="side-panel">

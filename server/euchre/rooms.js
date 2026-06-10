@@ -14,6 +14,7 @@ const HAND_PAUSE_MS = FAST ? 2 : 3500;           // pause between hands
 const DISCONNECT_AUTOPLAY_MS = FAST ? 300 : 25000; // auto-play a disconnected player's turn
 const ROOM_IDLE_SWEEP_MS = 60000;
 const ROOM_ABANDON_MS = 5 * 60000;   // all humans gone this long -> abandon
+const PAUSED_ABANDON_MS = 24 * 3600000; // paused games are kept for a day
 
 function makeCode(existing) {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -38,6 +39,7 @@ class Room {
     this.timers = new Set();
     this.allHumansGoneSince = null;
     this.chatLog = [];
+    this.paused = false;
   }
 
   // ---------- seating ----------
@@ -122,6 +124,7 @@ class Room {
     })));
     const events = this.engine.startHand();
     await this.persistEvents(events);
+    this.persistState();
     this.broadcast(events);
     this.scheduleNext();
   }
@@ -136,9 +139,36 @@ class Room {
     await this.start();
   }
 
+  /** Any seated human may pause; everything freezes until resume. */
+  pause(userId) {
+    if (this.status !== 'playing') throw new Error('Game is not in progress');
+    if (this.humanSeat(userId) === -1) throw new Error('You are not seated in this game');
+    if (this.paused) return;
+    this.paused = true;
+    this.destroyTimers(); // stop pending bot moves / hand advances
+    this.persistState();
+    this.broadcastState();
+  }
+
+  resume(userId) {
+    if (this.status !== 'playing') throw new Error('Game is not in progress');
+    if (this.humanSeat(userId) === -1) throw new Error('You are not seated in this game');
+    if (!this.paused) return;
+    this.paused = false;
+    this.persistState();
+    this.broadcastState();
+    // Re-kick whatever was in flight when we froze.
+    if (this.engine.phase === 'hand_over') {
+      this.after(HAND_PAUSE_MS, () => this.advanceHand());
+    } else {
+      this.scheduleNext();
+    }
+  }
+
   /** A human action arriving from a socket. */
   async humanAction(userId, action) {
     if (this.status !== 'playing') throw new Error('Game is not in progress');
+    if (this.paused) throw new Error('Game is paused');
     const seat = this.humanSeat(userId);
     if (seat === -1) throw new Error('You are not seated in this game');
     await this.applyEngineAction(seat, action);
@@ -155,17 +185,21 @@ class Room {
       await this.finishGame(events);
       return;
     }
+    this.persistState();
     if (handOver) {
-      this.after(HAND_PAUSE_MS, async () => {
-        if (this.status !== 'playing' || this.engine.phase !== 'hand_over') return;
-        const ev = this.engine.startHand();
-        await this.persistEvents(ev);
-        this.broadcast(ev);
-        this.scheduleNext();
-      });
+      this.after(HAND_PAUSE_MS, () => this.advanceHand());
       return;
     }
     this.scheduleNext(sawTrick ? TRICK_PAUSE_MS : undefined);
+  }
+
+  async advanceHand() {
+    if (this.status !== 'playing' || this.paused || this.engine.phase !== 'hand_over') return;
+    const ev = this.engine.startHand();
+    await this.persistEvents(ev);
+    this.persistState();
+    this.broadcast(ev);
+    this.scheduleNext();
   }
 
   async finishGame(events) {
@@ -175,12 +209,13 @@ class Room {
       this.gameId, over.winningTeam, this.engine.scores[0], this.engine.scores[1],
       this.engine.handNumber
     );
+    await this.clearSavedState();
     this.broadcastState();
   }
 
   /** If it's a bot's turn (or a disconnected human's), schedule the move. */
   scheduleNext(delay) {
-    if (this.status !== 'playing') return;
+    if (this.status !== 'playing' || this.paused) return;
     const seat = this.engine.turn;
     if (seat == null) return;
     const player = this.seats[seat];
@@ -194,7 +229,7 @@ class Room {
 
   checkAutoplay() {
     // Called when someone disconnects: if it's now effectively a stalled turn, arm the timer.
-    if (this.status !== 'playing' || this.engine == null) return;
+    if (this.status !== 'playing' || this.paused || this.engine == null) return;
     const seat = this.engine.turn;
     if (seat == null) return;
     const p = this.seats[seat];
@@ -205,7 +240,7 @@ class Room {
 
   async playBotTurn(seat, requireStillDisconnected) {
     try {
-      if (this.status !== 'playing' || this.engine.turn !== seat) return;
+      if (this.status !== 'playing' || this.paused || this.engine.turn !== seat) return;
       const p = this.seats[seat];
       if (requireStillDisconnected && (p.kind !== 'human' || p.connected)) return;
       const view = this.engine.viewFor(seat);
@@ -218,6 +253,7 @@ class Room {
   }
 
   after(ms, fn) {
+    if (this.manager.closed) return; // manager shut down (tests / graceful stop)
     const t = setTimeout(() => { this.timers.delete(t); fn(); }, ms);
     this.timers.add(t);
   }
@@ -225,6 +261,44 @@ class Room {
   destroyTimers() { for (const t of this.timers) clearTimeout(t); this.timers.clear(); }
 
   // ---------- persistence ----------
+  /** JSON-safe snapshot of the room + engine, for pause/resume and restarts. */
+  serialize() {
+    const e = this.engine;
+    return {
+      code: this.code,
+      hostUserId: this.hostUserId,
+      status: this.status,
+      paused: this.paused,
+      eventSeq: this.eventSeq,
+      gameId: this.gameId,
+      chatLog: this.chatLog.slice(-50),
+      seats: this.seats.map((s) => s ? { kind: s.kind, userId: s.userId, name: s.name } : null),
+      engine: e ? {
+        target: e.target, scores: e.scores, handNumber: e.handNumber, dealer: e.dealer,
+        phase: e.phase, hands: e.hands, upcard: e.upcard, kitty: e.kitty,
+        turnedDownSuit: e.turnedDownSuit, bidRound: e.bidRound, trump: e.trump,
+        maker: e.maker, alone: e.alone, inactiveSeat: e.inactiveSeat, turn: e.turn,
+        trick: e.trick, trickLeader: e.trickLeader, trickCount: e.trickCount,
+        tricksTeam: e.tricksTeam, lastTrick: e.lastTrick, lastHandResult: e.lastHandResult,
+      } : null,
+    };
+  }
+
+  /** Fire-and-forget save of live games (only while playing). Saves are
+   *  chained so they can't land out of order or after the finish-time delete. */
+  persistState() {
+    if (this.status !== 'playing' || !this.gameId) return;
+    const snapshot = this.serialize();
+    this.lastSave = (this.lastSave || Promise.resolve())
+      .then(() => this.manager.store.saveEuchreState(this.code, this.gameId, snapshot))
+      .catch((e) => console.error('[euchre ' + this.code + '] state save failed', e.message));
+  }
+
+  async clearSavedState() {
+    await (this.lastSave || Promise.resolve()).catch(() => {});
+    await this.manager.store.deleteEuchreState(this.code).catch(() => {});
+  }
+
   async persistEvents(events) {
     const rows = events.map((e) => ({
       handNumber: this.engine.handNumber,
@@ -245,6 +319,7 @@ class Room {
     return {
       code: this.code,
       status: this.status,
+      paused: this.paused,
       hostUserId: this.hostUserId,
       seats: this.seats.map((s, i) => s ? {
         seat: i, team: teamOf(i), kind: s.kind, name: s.name,
@@ -296,6 +371,52 @@ class RoomManager {
     setInterval(() => this.sweep(), ROOM_IDLE_SWEEP_MS).unref();
   }
 
+  /** Rebuild rooms saved in the DB (server restart). Restored games come back PAUSED. */
+  async restoreAll() {
+    let rows = [];
+    try { rows = await this.store.loadEuchreStates(); } catch (e) {
+      console.error('[euchre] could not load saved games', e.message);
+      return 0;
+    }
+    let count = 0;
+    for (const row of rows) {
+      try {
+        const snap = typeof row.state === 'string' ? JSON.parse(row.state) : row.state;
+        if (!snap || snap.status !== 'playing' || !snap.engine) continue;
+        const room = new Room(snap.code, { id: snap.hostUserId, username: 'restored' }, this);
+        room.seats = snap.seats.map((s) => s ? {
+          kind: s.kind, userId: s.userId, name: s.name,
+          connected: s.kind === 'bot', // humans must reconnect
+        } : null);
+        room.hostUserId = snap.hostUserId;
+        room.status = 'playing';
+        room.paused = true; // wait for a human before anything moves
+        room.eventSeq = snap.eventSeq;
+        room.gameId = snap.gameId;
+        room.chatLog = snap.chatLog || [];
+        const engine = new EuchreGame({});
+        Object.assign(engine, snap.engine);
+        room.engine = engine;
+        room.touchHumanPresence();
+        this.rooms.set(snap.code, room);
+        for (const s of room.seats) {
+          if (s && s.kind === 'human' && s.userId != null) this.userRoom.set(s.userId, snap.code);
+        }
+        count += 1;
+      } catch (e) {
+        console.error('[euchre] failed to restore room', row.room_code, e.message);
+      }
+    }
+    if (count) console.log('[euchre] restored ' + count + ' saved game(s) (paused)');
+    return count;
+  }
+
+  /** Stop all timers and refuse new ones. Used by tests and graceful stops. */
+  shutdown() {
+    this.closed = true;
+    for (const room of this.rooms.values()) room.destroyTimers();
+  }
+
   roomOf(userId) {
     const code = this.userRoom.get(userId);
     return code ? this.rooms.get(code) : null;
@@ -342,12 +463,14 @@ class RoomManager {
 
   async sweep() {
     for (const [code, room] of this.rooms) {
-      if (room.allHumansGoneSince && Date.now() - room.allHumansGoneSince > ROOM_ABANDON_MS) {
+      const window = room.paused ? PAUSED_ABANDON_MS : ROOM_ABANDON_MS;
+      if (room.allHumansGoneSince && Date.now() - room.allHumansGoneSince > window) {
         try {
           if (room.status === 'playing' && room.gameId) {
             await this.store.abandonGame(
               room.gameId, room.engine.scores[0], room.engine.scores[1], room.engine.handNumber
             );
+            await room.clearSavedState();
           }
         } catch (e) { console.error('abandon failed', e); }
         room.destroyTimers();

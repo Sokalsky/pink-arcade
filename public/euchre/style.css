@@ -448,3 +448,28 @@ body.dark .card.back {
   border-color: #d7dcf0;
 }
 body.dark .plate .bid-chip { background: #e6e9f2; color: #3b5bdb; }
+
+/* lobby invite list */
+.invite-h { color: var(--pink-700); margin: 16px 0 8px; }
+.lobby-friend-row { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--pink-100); font-weight: 700; }
+.lobby-friend-row .dot { width: 10px; height: 10px; border-radius: 50%; background: #adb5bd; flex-shrink: 0; }
+.lobby-friend-row .dot.online { background: #37b24d; }
+.lobby-friend-row .fname { flex: 1; }
+
+/* pause */
+#btn-pause {
+  position: absolute; bottom: 14px; left: 72px; z-index: 40; cursor: pointer;
+  background: rgba(255,255,255,.14); color: #fff; border: none; border-radius: 999px;
+  height: 46px; padding: 0 18px; font-family: inherit; font-weight: 800; font-size: .95rem;
+}
+#btn-pause:hover { background: rgba(255,255,255,.3); }
+
+/* invite popup */
+#invite-pop {
+  position: fixed; bottom: 18px; right: 18px; z-index: 300;
+  background: #fff; border: 2px solid var(--pink-300); border-radius: 16px;
+  box-shadow: 0 14px 40px rgba(0,0,0,.3); padding: 14px 18px; max-width: 320px;
+  display: flex; flex-direction: column; gap: 8px; font-weight: 700; color: var(--ink);
+}
+#invite-pop .actions { display: flex; gap: 8px; }
+body.dark #invite-pop { background: #191d24; border-color: #3a4154; }

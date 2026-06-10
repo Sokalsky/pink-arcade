@@ -905,3 +905,20 @@ body.theme-dark {
 }
 .theme-btn:hover { background: rgba(255,255,255,.22); }
 .playing-as { color: var(--text-dim); font-size: 0.85rem; margin-top: 10px; text-align: center; }
+
+/* invite friends (lobby) + invite popup */
+.invite-friends { margin-top: 14px; border-top: 1px solid var(--panel-border); padding-top: 10px; }
+.invite-title { color: var(--text-dim); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.invite-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+.invite-name { flex: 1; color: var(--text); font-weight: 600; }
+.presence-dot { width: 9px; height: 9px; border-radius: 50%; background: #6b7280; flex-shrink: 0; }
+.presence-dot.online { background: #34d399; }
+.btn-invite { font-size: 0.8rem; padding: 4px 12px; }
+.invite-pop {
+  position: fixed; bottom: 18px; right: 18px; z-index: 400;
+  background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-md);
+  padding: 14px 18px; max-width: 320px; color: var(--text); font-weight: 600;
+  display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 14px 40px rgba(0,0,0,.5);
+}
+.invite-pop-actions { display: flex; gap: 8px; }

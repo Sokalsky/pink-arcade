@@ -69,6 +69,28 @@ export default function App() {
   const [isReady, setIsReady] = useState(false);
   const [isHost, setIsHost] = useState(false);
 
+  const [invitePop, setInvitePop] = useState(null);
+
+  // Deep link: /bugger/?join=CODE (invites, hub resume buttons)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("join");
+    if (code) {
+      window.history.replaceState(null, "", "/bugger/");
+      const c = code.toUpperCase();
+      setRoomCode(c);
+      socket.emit("joinRoom", { roomCode: c });
+      setJoined(true);
+    }
+  }, []);
+
+  // Live invite notifications (anywhere in the app)
+  useEffect(() => {
+    const onInvite = (inv) => setInvitePop(inv);
+    socket.on("invite:new", onInvite);
+    return () => socket.off("invite:new", onInvite);
+  }, []);
+
   // Game state
   const [roundData, setRoundData] = useState(null);
   const [bidding, setBidding] = useState(false);
@@ -372,15 +394,30 @@ export default function App() {
   const myBidVal = bids[myId];
   const myTricksVal = tricksWon[myId] || 0;
 
+  const invitePopEl = invitePop ? (
+    <div className="invite-pop">
+      <div>📨 {invitePop.from} invited you to {invitePop.game === "euchre" ? "Euchre" : "Bugger Bridge"}</div>
+      <div className="invite-pop-actions">
+        <button className="btn-main btn-invite" onClick={() => {
+          window.location.href = "/" + (invitePop.game === "euchre" ? "euchre" : "bugger") + "/?join=" + encodeURIComponent(invitePop.roomCode);
+        }}>Join</button>
+        <button className="btn-ghost btn-invite" onClick={() => setInvitePop(null)}>Later</button>
+      </div>
+    </div>
+  ) : null;
+
   // ===== JOIN SCREEN =====
   if (!joined) {
     return (
-      <JoinScreen
-        playerName={playerName}
-        roomCode={roomCode} setRoomCode={setRoomCode}
-        createRoom={createRoom} joinRoom={joinRoom}
-        toggleTheme={toggleArcadeTheme}
-      />
+      <>
+        {invitePopEl}
+        <JoinScreen
+          playerName={playerName}
+          roomCode={roomCode} setRoomCode={setRoomCode}
+          createRoom={createRoom} joinRoom={joinRoom}
+          toggleTheme={toggleArcadeTheme}
+        />
+      </>
     );
   }
 
@@ -388,6 +425,7 @@ export default function App() {
   if (!gameStarted) {
     return (
       <>
+        {invitePopEl}
         <a className="arcade-link" href="/">← Arcade</a>
         <button className="theme-btn" onClick={toggleArcadeTheme} title="Toggle dark mode">◐</button>
         <Lobby
@@ -402,6 +440,7 @@ export default function App() {
   // ===== GAME TABLE =====
   return (
     <div className="app-root">
+      {invitePopEl}
       <button className="theme-btn" onClick={toggleArcadeTheme} title="Toggle dark mode">◐</button>
       <div className="game-table">
         <InfoBar roundData={roundData} bidding={bidding} phase={phase} totalBids={totalBidsVal} />

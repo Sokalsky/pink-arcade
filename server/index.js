@@ -15,6 +15,7 @@ import { registerRoutes as registerAuthRoutes, socketAuth } from './auth.js';
 import { registerHubRoutes } from './hub.js';
 import { registerEuchreRoutes } from './euchre/routes.js';
 import { RoomManager } from './euchre/rooms.js';
+import { createPresence } from './presence.js';
 import { mountBugger } from './bugger/bugger.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -26,17 +27,24 @@ export async function main(opts = {}) {
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
   registerAuthRoutes(app, store);
-  registerHubRoutes(app, store);
   registerEuchreRoutes(app, store);
   app.get('/healthz', (req, res) => res.json({ ok: true }));
 
   const server = http.createServer(app);
   const io = new Server(server);
+  const presence = createPresence(io);
+
+  // ---------- Hub namespace (presence + notifications only) ----------
+  const hubNsp = io.of('/hub');
+  hubNsp.use(socketAuth());
+  presence.register(hubNsp);
 
   // ---------- Euchre namespace ----------
   const euchreNsp = io.of('/euchre');
   euchreNsp.use(socketAuth());
+  presence.register(euchreNsp);
   const rooms = new RoomManager(euchreNsp, store);
+  await rooms.restoreAll();
 
   euchreNsp.on('connection', (socket) => {
     const user = { id: socket.data.userId, username: socket.data.username };
@@ -113,6 +121,14 @@ export async function main(opts = {}) {
       await room.rematch(user.id);
     }));
 
+    socket.on('game:pause', (payload, cb) => reply(cb, () => {
+      mustRoom().pause(user.id);
+    }));
+
+    socket.on('game:resume', (payload, cb) => reply(cb, () => {
+      mustRoom().resume(user.id);
+    }));
+
     socket.on('chat:send', (payload, cb) => reply(cb, () => {
       const room = mustRoom();
       const text = String((payload && payload.text) || '').slice(0, 300).trim();
@@ -154,7 +170,10 @@ export async function main(opts = {}) {
   // ---------- Bugger Bridge namespace ----------
   const buggerNsp = io.of('/bugger');
   buggerNsp.use(socketAuth());
+  presence.register(buggerNsp);
   await mountBugger({ hostApp: app, namespace: buggerNsp });
+
+  registerHubRoutes(app, { store, presence, euchreRooms: rooms });
 
   // SPA-ish fallbacks so /euchre and /bugger (no trailing slash) work
   app.get('/euchre', (req, res) => res.redirect('/euchre/'));

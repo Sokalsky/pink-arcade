@@ -38,7 +38,7 @@ test('full multiplayer game over HTTP + websockets with Postgres SQL', { timeout
   const base = 'http://127.0.0.1:' + port;
 
   t.after(() => {
-    for (const room of rooms.rooms.values()) room.destroyTimers();
+    rooms.shutdown();
     io.close(); server.close();
   });
 
@@ -206,7 +206,7 @@ test('disconnect: bot auto-plays for absent player; reconnect restores state', {
   const port = server.address().port;
   const base = 'http://127.0.0.1:' + port;
   t.after(() => {
-    for (const room of rooms.rooms.values()) room.destroyTimers();
+    rooms.shutdown();
     io.close(); server.close();
   });
 

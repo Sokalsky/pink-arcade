@@ -132,6 +132,23 @@ function connectSocket() {
     if (/auth/i.test(err.message)) logout();
   });
 
+  socket.on('connect', () => {
+    // Deep link: /euchre/?join=CODE (from invites / resume buttons)
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('join');
+    if (code) {
+      history.replaceState(null, '', '/euchre/');
+      socket.emit('lobby:join', { code: code.toUpperCase() }, (res) => {
+        if (!res.ok) toast(res.error);
+      });
+    }
+  });
+
+  socket.on('invite:new', (inv) => {
+    if (inv.game === 'euchre' && state.room && state.room.lobby.code === inv.roomCode) return;
+    showInvitePop(inv);
+  });
+
   socket.on('room:update', (update) => {
     state.room = update;
     renderRoom();
@@ -195,6 +212,31 @@ $('#nav-play').addEventListener('click', () => {
 $('#brand-home').addEventListener('click', () => { window.location.href = '/'; });
 $('#nav-history').addEventListener('click', () => { show('history'); loadHistory('recent'); });
 
+function showInvitePop(inv) {
+  let pop = $('#invite-pop');
+  if (pop) pop.remove();
+  pop = document.createElement('div');
+  pop.id = 'invite-pop';
+  const msg = document.createElement('div');
+  msg.textContent = '📨 ' + inv.from + ' invited you to ' + (inv.game === 'euchre' ? 'Euchre' : 'Bugger Bridge');
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  const join = document.createElement('button');
+  join.className = 'btn primary small';
+  join.textContent = 'Join';
+  join.addEventListener('click', () => {
+    window.location.href = '/' + (inv.game === 'euchre' ? 'euchre' : 'bugger') + '/?join=' + encodeURIComponent(inv.roomCode);
+  });
+  const later = document.createElement('button');
+  later.className = 'btn small ghost';
+  later.textContent = 'Later';
+  later.addEventListener('click', () => pop.remove());
+  actions.append(join, later);
+  pop.append(msg, actions);
+  document.body.appendChild(pop);
+  setTimeout(() => pop.remove(), 30000);
+}
+
 // ---------------- lobby ----------------
 function renderRoom() {
   const r = state.room;
@@ -255,6 +297,48 @@ function renderLobby() {
   }
   $('#btn-start').classList.toggle('hidden', !isHost);
   $('#lobby-error').textContent = '';
+  loadLobbyFriends();
+}
+
+let lobbyFriendsLoaded = null;
+async function loadLobbyFriends() {
+  const box = $('#lobby-friends');
+  if (!box) return;
+  const code = state.room && state.room.lobby.code;
+  if (lobbyFriendsLoaded === code) return; // don't refetch on every update
+  lobbyFriendsLoaded = code;
+  try {
+    const data = await api('/api/friends');
+    box.innerHTML = '';
+    if (!data.friends.length) {
+      box.innerHTML = '<p class="hint">Add friends on the arcade home page to invite them here.</p>';
+      return;
+    }
+    for (const f of data.friends) {
+      const row = document.createElement('div');
+      row.className = 'lobby-friend-row';
+      const dot = document.createElement('span');
+      dot.className = 'dot' + (f.online ? ' online' : '');
+      const name = document.createElement('span');
+      name.className = 'fname';
+      name.textContent = f.username;
+      const btn = document.createElement('button');
+      btn.className = 'btn small';
+      btn.textContent = 'Invite';
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          await api('/api/invites', { method: 'POST', body: { toUserId: f.id, game: 'euchre', roomCode: code } });
+          btn.textContent = f.online ? 'Invited ✓' : 'Invited (offline)';
+        } catch (e) {
+          btn.textContent = 'Failed';
+          toast(e.message);
+        }
+      });
+      row.append(dot, name, btn);
+      box.appendChild(row);
+    }
+  } catch { /* non-fatal */ }
 }
 
 $('#btn-start').addEventListener('click', async () => {
@@ -565,6 +649,7 @@ function renderGame() {
   renderMyHand(g);
   renderBidPanel(g);
   renderStatus(g);
+  renderPause();
   renderGameOver(g);
 
   if (state.animateDeal) {
@@ -669,6 +754,27 @@ function renderBidPanel(g) {
     if (canPass) panel.appendChild(passBtn());
   }
 }
+
+function renderPause() {
+  const r = state.room;
+  const paused = r.lobby.paused && r.lobby.status === 'playing';
+  const overlay = $('#pause-overlay');
+  overlay.classList.toggle('hidden', !paused);
+  const btn = $('#btn-pause');
+  const seated = r.mySeat != null;
+  btn.classList.toggle('hidden', !seated || r.lobby.status !== 'playing');
+  btn.textContent = paused ? '▶ Resume' : '⏸ Pause';
+}
+
+$('#btn-pause').addEventListener('click', async () => {
+  const paused = state.room && state.room.lobby.paused;
+  const res = await emit(paused ? 'game:resume' : 'game:pause', {});
+  if (!res.ok) toast(res.error);
+});
+$('#btn-resume-overlay').addEventListener('click', async () => {
+  const res = await emit('game:resume', {});
+  if (!res.ok) toast(res.error);
+});
 
 function renderStatus(g) {
   const el = $('#status-line');

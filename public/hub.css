@@ -111,3 +111,28 @@ body.dark .btn.primary:hover { background: #3b5bdb; }
 body.dark .tab.active { background: #4c6ef5; }
 body.dark .form-error { color: #ff8787; }
 body.dark table.data th { color: #91a7ff; border-bottom-color: #3a4154; }
+
+/* friends / invites / active games */
+.add-friend-row { display: flex; gap: 8px; margin-bottom: 6px; }
+.add-friend-row input { margin: 0; flex: 1; }
+.friend-row, .invite-row, .active-row, .request-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 4px; border-bottom: 1px solid var(--pink-100); font-weight: 700;
+}
+.friend-row .dot { width: 10px; height: 10px; border-radius: 50%; background: #adb5bd; flex-shrink: 0; }
+.friend-row .dot.online { background: #37b24d; }
+.friend-row .who, .invite-row .what, .active-row .what, .request-row .who { flex: 1; }
+.row-sub { font-size: .78rem; font-weight: 700; color: var(--pink-800); opacity: .8; }
+.btn.small { font-size: .8rem; padding: 5px 10px; }
+.btn.ghost { background: transparent; }
+body.dark .friend-row, body.dark .invite-row, body.dark .active-row, body.dark .request-row { border-bottom-color: #232936; }
+
+/* invite toast with action */
+#invite-pop {
+  position: fixed; bottom: 18px; right: 18px; z-index: 300;
+  background: #fff; border: 2px solid var(--pink-300); border-radius: 16px;
+  box-shadow: 0 14px 40px rgba(0,0,0,.3); padding: 14px 18px; max-width: 320px;
+  display: flex; flex-direction: column; gap: 8px; font-weight: 700;
+}
+#invite-pop .actions { display: flex; gap: 8px; }
+body.dark #invite-pop { background: #191d24; border-color: #3a4154; }

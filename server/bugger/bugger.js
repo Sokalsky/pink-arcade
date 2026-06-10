@@ -19,6 +19,9 @@ let io = null;
 
 const rooms = {};
 
+/** Used by the hub to validate invites / list resumable games. */
+export function getBuggerRooms() { return rooms; }
+
 // ===== Helper Functions =====
 function rankToValue(rank) {
   const order = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];

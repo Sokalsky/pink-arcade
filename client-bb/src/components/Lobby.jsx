@@ -1,4 +1,48 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+
+function InviteFriends({ roomCode }) {
+  const [friends, setFriends] = useState(null);
+  const [sent, setSent] = useState({});
+  const token = localStorage.getItem("arcade_token");
+
+  useEffect(() => {
+    fetch("/api/friends", { headers: { Authorization: "Bearer " + token } })
+      .then((r) => r.json())
+      .then((d) => setFriends(d.friends || []))
+      .catch(() => setFriends([]));
+  }, [token]);
+
+  const invite = async (f) => {
+    setSent((s) => ({ ...s, [f.id]: "…" }));
+    try {
+      const r = await fetch("/api/invites", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ toUserId: f.id, game: "bugger", roomCode }),
+      });
+      if (!r.ok) throw new Error();
+      setSent((s) => ({ ...s, [f.id]: f.online ? "Invited ✓" : "Invited (offline)" }));
+    } catch {
+      setSent((s) => ({ ...s, [f.id]: "Failed" }));
+    }
+  };
+
+  if (!friends || friends.length === 0) return null;
+  return (
+    <div className="invite-friends">
+      <p className="invite-title">Invite friends</p>
+      {friends.map((f) => (
+        <div key={f.id} className="invite-row">
+          <span className={"presence-dot" + (f.online ? " online" : "")} />
+          <span className="invite-name">{f.username}</span>
+          <button className="btn-ghost btn-invite" onClick={() => invite(f)} disabled={Boolean(sent[f.id])}>
+            {sent[f.id] || "Invite"}
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function Lobby({ room, roomCode, myId, readyPlayers, isReady, isHost, toggleReady, addAI, startRound }) {
   return (
@@ -53,6 +97,7 @@ export default function Lobby({ room, roomCode, myId, readyPlayers, isReady, isH
           {isHost && readyPlayers.size < (room?.players.length || 0) && (
             <p className="lobby-waiting-msg">Waiting for {(room?.players.length || 0) - readyPlayers.size} player(s)…</p>
           )}
+          <InviteFriends roomCode={roomCode} />
         </div>
       </div>
     </div>
