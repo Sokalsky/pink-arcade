@@ -8,9 +8,14 @@ import { readFileSync } from 'node:fs';
 import { authRequired } from '../auth.js';
 
 const DATA = JSON.parse(readFileSync(new URL('./artists.json', import.meta.url), 'utf8'));
-const ARTISTS = DATA.artists;
-const BY_KEY = new Map(ARTISTS.map((a) => [normalize(a.name), a]));
+let ARTISTS = DATA.artists;
+let BY_KEY = new Map(ARTISTS.map((a) => [normalize(a.name), a]));
 const MAX_GUESSES = 10;
+
+function setPool(artists) {
+  ARTISTS = artists;
+  BY_KEY = new Map(ARTISTS.map((a) => [normalize(a.name), a]));
+}
 
 const GENRE_FAMILIES = [
   ['Rock', 'Alternative', 'Indie', 'Metal', 'Punk'],
@@ -54,6 +59,32 @@ export function compareArtists(guess, target) {
 
 export function mountEncore({ hostApp, store }) {
   const app = Router();
+
+  // Prefer the imported pool (scripts/import-artists.mjs) over the seed file.
+  async function loadPool() {
+    try {
+      const rows = await store.listEncoreArtists();
+      if (rows && rows.length >= 50) {
+        setPool(rows.map((r) => ({
+          name: r.name, debut: Number(r.debut), members: Number(r.members),
+          gender: r.gender, genre: r.genre, country: r.country,
+          popularity: Number(r.popularity), imageUrl: r.image_url || '',
+        })));
+        console.log('[encore] loaded ' + rows.length + ' artists from the database');
+        return;
+      }
+    } catch (e) {
+      console.warn('[encore] artist table unavailable, using seed file:', e.message);
+    }
+    console.log('[encore] using seed artist pool (' + ARTISTS.length + ')');
+  }
+  loadPool();
+
+  // Re-read the pool after running the importer (no redeploy needed).
+  app.post('/api/encore/reload-pool', authRequired, async (req, res) => {
+    await loadPool();
+    res.json({ ok: true, artists: ARTISTS.length });
+  });
 
   // The guessable pool (names only — no attributes).
   app.get('/api/encore/artists', (req, res) => {

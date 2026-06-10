@@ -75,6 +75,19 @@ CREATE TABLE IF NOT EXISTS encore_games (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   finished_at TIMESTAMPTZ
 );
+CREATE TABLE IF NOT EXISTS encore_artists (
+  id SERIAL PRIMARY KEY,
+  name TEXT UNIQUE NOT NULL,
+  debut INT NOT NULL,
+  members INT NOT NULL,
+  gender TEXT NOT NULL,
+  genre TEXT NOT NULL,
+  country TEXT NOT NULL,
+  spotify_popularity INT NOT NULL DEFAULT 0,
+  popularity_rank INT NOT NULL,
+  image_url TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS game_invites (
   id SERIAL PRIMARY KEY,
   from_user_id INT NOT NULL REFERENCES users(id),
@@ -209,6 +222,10 @@ export function createPgStore(pool) {
     },
 
     // ---------- encore (mystery artist) ----------
+    async listEncoreArtists() {
+      const r = await q('SELECT name, debut, members, gender, genre, country, popularity_rank AS popularity, image_url FROM encore_artists ORDER BY popularity_rank');
+      return r.rows;
+    },
     async createEncoreGame(userId, artistKey) {
       const r = await q(
         'INSERT INTO encore_games (user_id, artist_key) VALUES ($1, $2) RETURNING id',
@@ -450,6 +467,7 @@ export function createMemStore() {
       });
     },
 
+    async listEncoreArtists() { return []; },
     async createEncoreGame(userId, artistKey) {
       const g = { id: ++encoreId, user_id: userId, artist_key: artistKey, status: 'playing', won: false, guesses: [], created_at: new Date(), finished_at: null };
       encoreGames.push(g);
