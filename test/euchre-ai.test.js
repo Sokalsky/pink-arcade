@@ -56,6 +56,29 @@ test('simulation: 400 self-play games stay legal and persist buckets', { timeout
   assert.ok(trials === result.hands, 'every hand recorded once');
 });
 
+test('stuck dealer always returns a legal suit even when every learned EV is negative', () => {
+  const store = createMemStore();
+  const learning = createLearning(store);
+  // Poison every plausible round-2 context with heavy euchre history.
+  for (let tc = 0; tc <= 5; tc++) for (let bw = 0; bw <= 2; bw++) for (let oa = 0; oa <= 2; oa++)
+    for (let sr = 0; sr <= 3; sr++) for (let dt = 0; dt <= 1; dt++) {
+      const f = { trumpCount: tc, bowers: bw, offAces: oa, seatRel: sr, round: 2, dealerTeam: dt };
+      for (let i = 0; i < 30; i++) learning.record(f, 'euchred', 2, false);
+    }
+  const view = {
+    phase: 'bid2', dealer: 0, turnedDownSuit: 'S',
+    hand: ['9C', '9D', '10C', '10D', 'QH'].map(C),
+    myActions: [],
+  };
+  // Dealer (stuck) must produce a valid call…
+  const dealerBid = chooseAction(view, 0, { difficulty: 'hard', learning, features: handFeatures });
+  assert.strictEqual(dealerBid.type, 'call_trump');
+  assert.ok(['H', 'C', 'D'].includes(dealerBid.suit), 'valid suit: ' + dealerBid.suit);
+  // …and a non-dealer with all-negative EV should just pass.
+  const otherBid = chooseAction(view, 1, { difficulty: 'hard', learning, features: handFeatures });
+  assert.strictEqual(otherBid.type, 'pass');
+});
+
 test('hard bots with learning still finish games', { timeout: 60000 }, async () => {
   const store = createMemStore();
   const learning = createLearning(store);

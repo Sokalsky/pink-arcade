@@ -96,7 +96,7 @@ function chooseBid(view, seat, opts = {}) {
   }
 
   // bid2: evaluate every callable suit
-  let best = null, bestScore = -1, bestEv = null;
+  let best = null, bestScore = -Infinity, bestEv = null;
   for (const suit of SUITS) {
     if (suit === view.turnedDownSuit) continue;
     const s = handScore(hand, suit);
@@ -105,6 +105,7 @@ function chooseBid(view, seat, opts = {}) {
     const rank = ev !== null ? ev * 100 + s * 0.01 : s;
     if (rank > bestScore) { bestScore = rank; best = suit; bestEv = ev; }
   }
+  if (!best) best = SUITS.find((x) => x !== view.turnedDownSuit); // safety net
   const bestHeuristic = handScore(hand, best);
   if (seat === dealer) {
     // Stick the dealer: must call the best available suit.
