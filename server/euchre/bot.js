@@ -43,35 +43,81 @@ function handScore(hand, trump) {
 const CALL_THRESHOLD = 85;
 const ALONE_THRESHOLD = 145;
 
+/**
+ * Difficulty profiles:
+ *  - easy:   timid thresholds + occasional mistakes — beatable on purpose
+ *  - medium: the original heuristic
+ *  - hard:   consults the learned bid-outcome table (simulations + real games)
+ *            and calls when observed expected value is positive; falls back to
+ *            the heuristic where data is thin.
+ */
+const DIFFICULTY = {
+  easy: { callShift: +30, aloneShift: +40, blunderRate: 0.12 },
+  medium: { callShift: 0, aloneShift: 0, blunderRate: 0 },
+  hard: { callShift: 0, aloneShift: 0, blunderRate: 0 },
+};
+
 /** Decide a bid-phase action from a redacted view. */
-function chooseBid(view, seat) {
+function chooseBid(view, seat, opts = {}) {
+  const difficulty = DIFFICULTY[opts.difficulty] || DIFFICULTY.medium;
+  const learning = opts.difficulty === 'hard' ? opts.learning : null;
   const hand = view.hand;
   const dealer = view.dealer;
   const myTeamGetsUpcard = teamOf(dealer) === teamOf(seat);
+  const callAt = CALL_THRESHOLD + difficulty.callShift;
+  const aloneAt = ALONE_THRESHOLD + difficulty.aloneShift;
+  const blunder = difficulty.blunderRate > 0 && Math.random() < difficulty.blunderRate;
+
+  const learnedCall = (trump, round) => {
+    if (!learning || !opts.features) return null;
+    const ev = learning.expectedValue(opts.features(hand, trump, seat, dealer, round));
+    return ev; // maker-team points per hand observed for this context
+  };
+
   if (view.phase === 'bid1') {
     const trump = view.upcard.suit;
     let score = handScore(hand, trump);
-    // The up-card goes to the dealer: good for us if dealer is our team.
     const up = cardStrength(view.upcard, trump);
     score += myTeamGetsUpcard ? up * 0.7 : -up * 0.5;
     const verb = seat === dealer ? 'pick_up' : 'order_up';
-    if (score >= ALONE_THRESHOLD) return { type: verb, alone: true };
-    if (score >= CALL_THRESHOLD) return { type: verb, alone: false };
+
+    const ev = learnedCall(trump, 1);
+    if (ev !== null) {
+      // Call when history says this context wins on average; go alone when it
+      // says the context usually marches.
+      if (ev >= 1.6 && score >= CALL_THRESHOLD) return { type: verb, alone: true };
+      if (ev >= 0.25) return { type: verb, alone: false };
+      if (ev < 0.25 && score < ALONE_THRESHOLD) return { type: 'pass' };
+    }
+    if (blunder) return { type: 'pass' };
+    if (score >= aloneAt) return { type: verb, alone: true };
+    if (score >= callAt) return { type: verb, alone: false };
     return { type: 'pass' };
   }
+
   // bid2: evaluate every callable suit
-  let best = null, bestScore = -1;
+  let best = null, bestScore = -1, bestEv = null;
   for (const suit of SUITS) {
     if (suit === view.turnedDownSuit) continue;
     const s = handScore(hand, suit);
-    if (s > bestScore) { bestScore = s; best = suit; }
+    const ev = learnedCall(suit, 2);
+    // Hard bots rank suits by learned EV when known, heuristic otherwise.
+    const rank = ev !== null ? ev * 100 + s * 0.01 : s;
+    if (rank > bestScore) { bestScore = rank; best = suit; bestEv = ev; }
   }
+  const bestHeuristic = handScore(hand, best);
   if (seat === dealer) {
     // Stick the dealer: must call the best available suit.
-    return { type: 'call_trump', suit: best, alone: bestScore >= ALONE_THRESHOLD };
+    return { type: 'call_trump', suit: best, alone: bestHeuristic >= aloneAt };
   }
-  if (bestScore >= ALONE_THRESHOLD) return { type: 'call_trump', suit: best, alone: true };
-  if (bestScore >= CALL_THRESHOLD) return { type: 'call_trump', suit: best, alone: false };
+  if (bestEv !== null) {
+    if (bestEv >= 1.6 && bestHeuristic >= CALL_THRESHOLD) return { type: 'call_trump', suit: best, alone: true };
+    if (bestEv >= 0.25) return { type: 'call_trump', suit: best, alone: false };
+    return { type: 'pass' };
+  }
+  if (blunder) return { type: 'pass' };
+  if (bestHeuristic >= aloneAt) return { type: 'call_trump', suit: best, alone: true };
+  if (bestHeuristic >= callAt) return { type: 'call_trump', suit: best, alone: false };
   return { type: 'pass' };
 }
 
@@ -155,13 +201,21 @@ function choosePlay(view, seat) {
   return { type: 'play_card', card: lowest(legal).id };
 }
 
-/** Entry point: pick an action for `seat` given its redacted view. */
-function chooseAction(view, seat) {
+/** Entry point: pick an action for `seat` given its redacted view.
+ *  opts: { difficulty: 'easy'|'medium'|'hard', learning, features } */
+function chooseAction(view, seat, opts = {}) {
   switch (view.phase) {
     case 'bid1':
-    case 'bid2': return chooseBid(view, seat);
+    case 'bid2': return chooseBid(view, seat, opts);
     case 'discard': return chooseDiscard(view);
-    case 'play': return choosePlay(view, seat);
+    case 'play': {
+      if (opts.difficulty === 'easy' && Math.random() < 0.18 && view.myActions.length > 1) {
+        // Easy bots fumble: random legal card instead of the considered one.
+        const a = view.myActions[Math.floor(Math.random() * view.myActions.length)];
+        return { type: 'play_card', card: a.card };
+      }
+      return choosePlay(view, seat);
+    }
     default: return null;
   }
 }

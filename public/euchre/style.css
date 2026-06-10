@@ -473,3 +473,15 @@ body.dark .plate .bid-chip { background: #e6e9f2; color: #3b5bdb; }
 }
 #invite-pop .actions { display: flex; gap: 8px; }
 body.dark #invite-pop { background: #191d24; border-color: #3a4154; }
+
+/* bot difficulty selector */
+.lobby-row { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; }
+.diff-label { font-weight: 800; color: var(--pink-800); font-size: .9rem; }
+.diff-chips { display: flex; gap: 6px; }
+.diff-chip {
+  font-family: inherit; font-weight: 800; cursor: pointer; font-size: .85rem;
+  background: var(--pink-50); color: var(--pink-800);
+  border: 2px solid var(--pink-200); padding: 6px 14px; border-radius: 999px;
+}
+.diff-chip.active { background: var(--pink-600); border-color: var(--pink-700); color: #fff; }
+.diff-chip:disabled { cursor: default; opacity: .75; }

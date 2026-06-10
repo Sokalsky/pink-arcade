@@ -5,6 +5,7 @@
  */
 import { EuchreGame, teamOf } from './engine.js';
 import { chooseAction, BOT_NAMES } from './bot.js';
+import { handFeatures } from './learning.js';
 
 // Pacing (ms). EUCHRE_FAST=1 collapses delays — used by the automated tests.
 const FAST = process.env.EUCHRE_FAST === '1';
@@ -40,6 +41,14 @@ class Room {
     this.allHumansGoneSince = null;
     this.chatLog = [];
     this.paused = false;
+    this.botDifficulty = 'hard';
+    this.pendingBid = null; // maker's bid context, recorded at hand end
+  }
+
+  setDifficulty(userId, level) {
+    if (userId !== this.hostUserId) throw new Error('Only the host can set bot difficulty');
+    if (!['easy', 'medium', 'hard'].includes(level)) throw new Error('Bad difficulty');
+    this.botDifficulty = level;
   }
 
   // ---------- seating ----------
@@ -176,6 +185,17 @@ class Room {
 
   async applyEngineAction(seat, action) {
     const events = this.engine.applyAction(seat, action); // throws if illegal
+    for (const e of events) {
+      if (e.type === 'trump_set') {
+        this.pendingBid = {
+          features: handFeatures(this.engine.hands[e.maker], e.suit, e.maker, this.engine.dealer, this.engine.bidRound),
+        };
+      }
+      if (e.type === 'hand_score' && this.pendingBid && this.manager.learning) {
+        this.manager.learning.record(this.pendingBid.features, e.result, e.points);
+        this.pendingBid = null;
+      }
+    }
     await this.persistEvents(events);
     this.broadcast(events);
     const sawTrick = events.some((e) => e.type === 'trick_complete');
@@ -244,7 +264,11 @@ class Room {
       const p = this.seats[seat];
       if (requireStillDisconnected && (p.kind !== 'human' || p.connected)) return;
       const view = this.engine.viewFor(seat);
-      const action = chooseAction(view, seat);
+      const action = chooseAction(view, seat, {
+        difficulty: this.botDifficulty,
+        learning: this.manager.learning,
+        features: handFeatures,
+      });
       if (!action) return;
       await this.applyEngineAction(seat, action);
     } catch (e) {
@@ -320,6 +344,7 @@ class Room {
       code: this.code,
       status: this.status,
       paused: this.paused,
+      botDifficulty: this.botDifficulty,
       hostUserId: this.hostUserId,
       seats: this.seats.map((s, i) => s ? {
         seat: i, team: teamOf(i), kind: s.kind, name: s.name,
@@ -363,9 +388,10 @@ class Room {
 }
 
 class RoomManager {
-  constructor(io, store) {
+  constructor(io, store, learning) {
     this.io = io;
     this.store = store;
+    this.learning = learning || null;
     this.rooms = new Map();      // code -> Room
     this.userRoom = new Map();   // userId -> code
     setInterval(() => this.sweep(), ROOM_IDLE_SWEEP_MS).unref();

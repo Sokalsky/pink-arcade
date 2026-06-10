@@ -297,8 +297,17 @@ function renderLobby() {
   }
   $('#btn-start').classList.toggle('hidden', !isHost);
   $('#lobby-error').textContent = '';
+  for (const chip of $$('.diff-chip')) {
+    chip.classList.toggle('active', chip.dataset.diff === (r.lobby.botDifficulty || 'hard'));
+    chip.disabled = !isHost;
+  }
   loadLobbyFriends();
 }
+
+$$('.diff-chip').forEach((chip) => chip.addEventListener('click', async () => {
+  const res = await emit('lobby:set_difficulty', { level: chip.dataset.diff });
+  if (!res.ok) toast(res.error);
+}));
 
 let lobbyFriendsLoaded = null;
 async function loadLobbyFriends() {

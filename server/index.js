@@ -11,10 +11,12 @@ import { fileURLToPath } from 'url';
 import express from 'express';
 import { Server } from 'socket.io';
 import { createStore } from './db.js';
-import { registerRoutes as registerAuthRoutes, socketAuth } from './auth.js';
+import { registerRoutes as registerAuthRoutes, socketAuth, authRequired } from './auth.js';
 import { registerHubRoutes } from './hub.js';
 import { registerEuchreRoutes } from './euchre/routes.js';
 import { RoomManager } from './euchre/rooms.js';
+import { createLearning } from './euchre/learning.js';
+import { simulateGames } from './euchre/simulate.js';
 import { createPresence } from './presence.js';
 import { mountBugger } from './bugger/bugger.js';
 import { mountFilm } from './film/film.js';
@@ -45,8 +47,28 @@ export async function main(opts = {}) {
   const euchreNsp = io.of('/euchre');
   euchreNsp.use(socketAuth());
   presence.register(euchreNsp);
-  const rooms = new RoomManager(euchreNsp, store);
+  const learning = createLearning(store);
+  await learning.load();
+  const rooms = new RoomManager(euchreNsp, store, learning);
   await rooms.restoreAll();
+
+  // Background self-play so the bots learn without anyone at the table.
+  app.post('/api/euchre/simulate', authRequired, async (req, res) => {
+    try {
+      const games = Math.max(1, Math.min(2000, Number((req.body || {}).games) || 200));
+      const result = await simulateGames(games, learning);
+      res.json(result);
+    } catch (e) {
+      console.error('[euchre-ai] simulate failed', e);
+      res.status(500).json({ error: 'Simulation failed' });
+    }
+  });
+  app.get('/api/euchre/ai-stats', async (req, res) => {
+    let trials = 0, points = 0, euchres = 0;
+    for (const s of learning.cache.values()) { trials += s.trials; points += s.points; euchres += s.euchres; }
+    res.json({ buckets: learning.cache.size, handsObserved: trials, euchres,
+      avgMakerPoints: trials ? +(points / trials).toFixed(3) : null });
+  });
 
   euchreNsp.on('connection', (socket) => {
     const user = { id: socket.data.userId, username: socket.data.username };
@@ -121,6 +143,12 @@ export async function main(opts = {}) {
     socket.on('room:rematch', (payload, cb) => reply(cb, async () => {
       const room = mustRoom();
       await room.rematch(user.id);
+    }));
+
+    socket.on('lobby:set_difficulty', (payload, cb) => reply(cb, () => {
+      const room = mustRoom();
+      room.setDifficulty(user.id, String(payload && payload.level));
+      room.broadcastState();
     }));
 
     socket.on('game:pause', (payload, cb) => reply(cb, () => {

@@ -75,6 +75,15 @@ CREATE TABLE IF NOT EXISTS encore_games (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   finished_at TIMESTAMPTZ
 );
+CREATE TABLE IF NOT EXISTS euchre_bid_stats (
+  bucket TEXT PRIMARY KEY,
+  trials INT NOT NULL DEFAULT 0,
+  made INT NOT NULL DEFAULT 0,
+  marches INT NOT NULL DEFAULT 0,
+  euchres INT NOT NULL DEFAULT 0,
+  points INT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS encore_artists (
   id SERIAL PRIMARY KEY,
   name TEXT UNIQUE NOT NULL,
@@ -219,6 +228,20 @@ export function createPgStore(pool) {
         [id]
       );
       return Object.assign({}, games[0], { events: ev.rows });
+    },
+
+    // ---------- euchre bid learning ----------
+    async loadEuchreBidStats() {
+      const r = await q('SELECT bucket, trials, made, marches, euchres, points FROM euchre_bid_stats');
+      return r.rows;
+    },
+    async saveEuchreBidStat(bucket, s) {
+      await q(
+        `INSERT INTO euchre_bid_stats (bucket, trials, made, marches, euchres, points, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6, now())
+         ON CONFLICT (bucket) DO UPDATE SET trials=$2, made=$3, marches=$4, euchres=$5, points=$6, updated_at=now()`,
+        [bucket, s.trials, s.made, s.marches, s.euchres, s.points]
+      );
     },
 
     // ---------- encore (mystery artist) ----------
@@ -388,6 +411,7 @@ export function createMemStore() {
   const invites = [];
   const euchreStates = new Map();
   const encoreGames = [];
+  const bidStats = new Map();
   let userId = 0, gameId = 0, friendshipId = 0, inviteId = 0, encoreId = 0;
   return {
     kind: 'memory',
@@ -467,6 +491,8 @@ export function createMemStore() {
       });
     },
 
+    async loadEuchreBidStats() { return Array.from(bidStats.entries()).map(([bucket, s]) => ({ bucket, ...s })); },
+    async saveEuchreBidStat(bucket, s) { bidStats.set(bucket, { ...s }); },
     async listEncoreArtists() { return []; },
     async createEncoreGame(userId, artistKey) {
       const g = { id: ++encoreId, user_id: userId, artist_key: artistKey, status: 'playing', won: false, guesses: [], created_at: new Date(), finished_at: null };
