@@ -107,25 +107,74 @@ const SEARCH_GENRES = [
   'metal', 'punk', 'latin', 'reggaeton', 'k-pop', 'jazz', 'soul', 'folk',
   'reggae', 'alternative rock', 'classic rock', 'dance pop', 'soft rock',
   'new wave', 'grunge', 'britpop', 'singer-songwriter', 'trap', 'drill',
-  'afrobeats', 'soundtrack',
+  'afrobeats',
 ];
+const PLAYLIST_TERMS = [
+  'top hits', 'all time hits', 'billboard hot 100', '80s hits', '90s hits',
+  '2000s hits', '2010s hits', 'classic rock hits', 'country hits', 'rap hits',
+  'rnb classics', 'edm hits', 'latin hits', 'kpop hits', 'one hit wonders',
+  'greatest songs of all time', 'oldies', 'throwback hits',
+];
+
+// An artist counts as "usable" if their own Spotify genre list maps onto one
+// of the game's genres — this filters the garbage the loose search matching
+// lets through, and guarantees a genre chip for every artist.
+function usable(a) {
+  return a && a.popularity >= MIN_POP && mapGenre(a.genres) !== null;
+}
 
 async function discover() {
   const byId = new Map();
+  const add = (a) => { if (usable(a) && !byId.has(a.id)) byId.set(a.id, a); };
+
+  // Channel 1: genre-filtered artist search (unquoted — quoted form 400s now).
   for (const genre of SEARCH_GENRES) {
     for (const offset of [0, 50]) {
       try {
         const data = await sp('/search?type=artist&limit=50&offset=' + offset +
-          '&q=' + encodeURIComponent('genre:"' + genre + '"'));
-        for (const a of data.artists.items) {
-          if (a.popularity >= MIN_POP && !byId.has(a.id)) byId.set(a.id, a);
-        }
-      } catch (e) { console.warn('  search failed for', genre, offset, e.message); }
+          '&q=' + encodeURIComponent('genre:' + genre));
+        for (const a of data.artists.items) add(a);
+      } catch (e) { console.warn('  genre search failed:', genre, e.message); }
       await sleep(250);
     }
-    console.log('discovered after "' + genre + '": ' + byId.size);
+    console.log('after genre "' + genre + '": ' + byId.size);
   }
-  return [...byId.values()];
+
+  // Channel 2: mine community playlists for artist names, then resolve each
+  // unseen name through artist search (full objects incl. popularity/genres).
+  const names = new Map(); // lower name -> display name
+  for (const term of PLAYLIST_TERMS) {
+    try {
+      const found = await sp('/search?type=playlist&limit=5&q=' + encodeURIComponent(term));
+      for (const pl of (found.playlists.items || []).filter(Boolean)) {
+        try {
+          const tracks = await sp('/playlists/' + pl.id + '/tracks?limit=100&fields=items(track(artists(name)))');
+          for (const item of tracks.items || []) {
+            for (const art of item.track?.artists || []) {
+              if (art.name) names.set(art.name.toLowerCase(), art.name);
+            }
+          }
+        } catch { /* editorial playlists 404 for new apps — skip */ }
+        await sleep(250);
+      }
+    } catch (e) { console.warn('  playlist search failed:', term, e.message); }
+    console.log('after playlists "' + term + '": ' + names.size + ' names, ' + byId.size + ' artists');
+  }
+
+  const known = new Set([...byId.values()].map((a) => a.name.toLowerCase()));
+  const missing = [...names.entries()].filter(([k]) => !known.has(k));
+  console.log('resolving ' + missing.length + ' playlist-only names…');
+  let resolved = 0;
+  for (const [, display] of missing) {
+    try {
+      const data = await sp('/search?type=artist&limit=3&q=' + encodeURIComponent(display));
+      const exact = data.artists.items.find((a) => a.name.toLowerCase() === display.toLowerCase());
+      if (exact) { add(exact); resolved += 1; }
+    } catch { /* skip */ }
+    await sleep(200);
+  }
+  console.log('resolved ' + resolved + ' extra artists from playlists. total: ' + byId.size);
+  return [...byId.values()].sort((a, b) => b.popularity - a.popularity);
 }
 
 async function earliestReleaseYear(artistId) {
@@ -168,8 +217,10 @@ const seedByName = new Map(seed.map((a) => [a.name.toLowerCase(), a]));
 
 await getToken();
 console.log('Spotify authenticated. Discovering artists (min popularity ' + MIN_POP + ')…');
-const found = await discover();
-console.log('Total discovered: ' + found.length + '. Enriching (MusicBrainz ~1/s — grab a coffee)…');
+let found = await discover();
+const MAX_ENRICH = Number((process.argv.find((a) => a.startsWith('--max')) || '').split(/[= ]/)[1] || 1200);
+if (found.length > MAX_ENRICH) found = found.slice(0, MAX_ENRICH);
+console.log('Total discovered: ' + found.length + ' (enrich cap ' + MAX_ENRICH + '). Enriching (MusicBrainz ~1/s — grab a coffee)…');
 
 const finals = [];
 let i = 0;
