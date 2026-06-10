@@ -118,6 +118,11 @@ const LEGACY_PERSON_TILE_TYPES = new Map([
 
 export function createStore({ pool: injectedPool, databaseUrl, pgSslMode } = {}) {
   let pool = injectedPool || null;
+  // Internal checks throughout this module branch on `databaseUrl` to decide
+  // between database and seed-file mode. An injected pool implies a database,
+  // so give the flag a truthy sentinel (getPool() returns the pool before the
+  // URL would ever be used to connect).
+  if (injectedPool && !databaseUrl) databaseUrl = "(injected pool)";
   let schemaReady;
   const personImageCache = new Map();
 
