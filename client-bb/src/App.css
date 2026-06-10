@@ -15,6 +15,8 @@
   --page-bg: #1c0f17;
   --bg-grad: linear-gradient(160deg, #2a1420 0%, #1d0d15 40%, #14070e 100%);
   --on-accent: #3d0b22;
+  --cb-a: #f783ac;
+  --cb-b: #a61e4d;
 
   /* Accent & UI */
   --gold: #f0c040;
@@ -885,6 +887,8 @@ body.theme-dark {
   --page-bg: #0d0f13;
   --bg-grad: linear-gradient(160deg, #14161b 0%, #101218 50%, #0b0d11 100%);
   --on-accent: #11131a;
+  --cb-a: #5c7cfa;
+  --cb-b: #2b3a7e;
   --accent: #748ffc;
   --accent-rgb: 116, 143, 252;
   --accent-glow: rgba(116, 143, 252, 0.35);
@@ -922,3 +926,131 @@ body.theme-dark {
   box-shadow: 0 14px 40px rgba(0,0,0,.5);
 }
 .invite-pop-actions { display: flex; gap: 8px; }
+
+/* ============================================================
+   EUCHRE-STYLE CSS CARDS + TABLE RESKIN
+   ============================================================ */
+.ecard {
+  width: var(--ec-w, 92px); height: var(--ec-h, 132px);
+  border-radius: 10px; background: #fffdf5;
+  border: 1.5px solid #cfc4b0;
+  box-shadow: 0 3px 8px rgba(0,0,0,.35);
+  position: relative; user-select: none; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+.ecard .corner {
+  position: absolute; top: 5px; left: 7px; line-height: .95;
+  font-weight: 800; font-size: 1.5rem; text-align: center;
+}
+.ecard .corner small { display: block; font-size: 1.25rem; }
+.ecard .pip { font-size: 2.6rem; margin-top: 14px; }
+.ecard.red { color: #e03131; }
+.ecard.black { color: #343a40; }
+.ecard.back {
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.16) 0 7px, transparent 7px 14px),
+    linear-gradient(135deg, var(--cb-a), var(--cb-b));
+  border: 3px solid #fff;
+}
+.ecard.back::after { content: "\1F338"; font-size: 1.1rem; opacity: .85; }
+.ecard.small { --ec-w: 74px; --ec-h: 106px; }
+.ecard.small .pip { font-size: 1.9rem; margin-top: 10px; }
+.ecard.small .corner { font-size: 1.05rem; }
+.ecard.small .corner small { font-size: .9rem; }
+.ecard.mini { --ec-w: 40px; --ec-h: 58px; border-radius: 6px; border-width: 2px; }
+.ecard.mini.back::after { font-size: .8rem; }
+
+/* hand fan (slots carry the arc transform; inner card keeps the hover) */
+.hslot { width: clamp(34px, calc(60px - var(--n, 7) * 1.6px), 58px); overflow: visible; }
+.hslot:hover { z-index: 30; position: relative; }
+.hcard { transform-origin: 50% 130%; transition: transform .12s ease; }
+.hcard .ecard { --ec-w: clamp(64px, calc(110px - var(--n, 7) * 2.6px), 96px); --ec-h: calc(var(--ec-w) * 1.43); }
+.hcard-live { cursor: pointer; }
+.hcard-live:hover { transform: translateY(-24px); }
+.hcard-live:hover .ecard { box-shadow: 0 12px 24px rgba(0,0,0,.4); }
+.hcard-dim .ecard { filter: saturate(.5) brightness(.85); }
+
+/* opponent back fans */
+.opp-cards-top { gap: 0; }
+.opp-cards-left, .opp-cards-right { flex-direction: row !important; }
+.opp-cards-left { transform: rotate(90deg); }
+.opp-cards-right { transform: rotate(-90deg); }
+.oslot { width: 14px; overflow: visible; }
+.opp-count {
+  color: #fff; font-weight: 800; font-size: .75rem;
+  background: rgba(0,0,0,.35); border-radius: 999px; padding: 2px 8px;
+  margin-left: 26px; text-shadow: none;
+}
+.opp-cards-left .opp-count, .opp-cards-right .opp-count { transform: rotate(-90deg); }
+
+/* nameplates: Euchre-style text-on-felt pills */
+.opp-plate {
+  background: transparent !important;
+  border: 2px solid transparent !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  padding: 4px 12px !important;
+  color: #fff;
+  text-shadow: 0 2px 5px rgba(0,0,0,.45);
+}
+.opp-plate .opp-name { font-size: .95rem; font-weight: 800; color: #fff; }
+.opp-plate.opp-active {
+  border-color: rgba(255, 212, 59, .9) !important;
+  background: rgba(0,0,0,.18) !important;
+}
+.opp-av {
+  background: rgba(255,255,255,.92) !important;
+  color: var(--felt-dark) !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,.3);
+}
+
+/* center prompt: big white Euchre-style text */
+.center-status .turn-you {
+  font-size: 2rem; font-weight: 900; color: #fff;
+  text-shadow: 0 2px 6px rgba(0,0,0,.45);
+}
+.center-status .turn-other {
+  font-size: 1.05rem; font-weight: 800; color: #fff; opacity: .92;
+  text-shadow: 0 2px 6px rgba(0,0,0,.45);
+}
+
+/* trick cards: shadow like euchre, label under */
+.trick-slot .ecard { box-shadow: 0 8px 18px rgba(0,0,0,.45); margin: 0 auto; }
+.trick-slot.trick-winner .ecard { outline: 4px solid #ffd43b; }
+.trick-label { color: #fff; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+
+/* HUD: chrome-on-felt instead of a panel */
+.hud {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0,0,0,.4);
+}
+.hud .hn-label { color: rgba(255,255,255,.75) !important; }
+.hud .hn-val { color: #fff !important; font-weight: 900; }
+.hud .hud-name { color: #fff !important; font-weight: 800; }
+.hud .hud-av {
+  background: rgba(255,255,255,.92) !important;
+  color: var(--felt-dark) !important;
+}
+
+/* bid controls: big white Euchre-style buttons */
+.bid-ctrl .bid-btn {
+  background: #fff !important; color: var(--felt-dark) !important;
+  border: none !important; border-radius: 14px !important;
+  width: 52px; height: 52px; font-size: 1.5rem; font-weight: 900;
+  box-shadow: 0 5px 14px rgba(0,0,0,.35); cursor: pointer;
+  transition: transform .08s ease;
+}
+.bid-ctrl .bid-btn:hover { transform: translateY(-3px); }
+.bid-ctrl .bid-num {
+  color: #fff; font-size: 1.7rem; font-weight: 900; min-width: 2ch; text-align: center;
+  text-shadow: 0 2px 6px rgba(0,0,0,.45);
+}
+.bid-ctrl .bid-submit {
+  height: 52px; border-radius: 999px !important; font-weight: 900 !important;
+  box-shadow: 0 5px 14px rgba(0,0,0,.35);
+}

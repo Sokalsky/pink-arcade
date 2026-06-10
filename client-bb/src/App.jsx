@@ -8,6 +8,7 @@ import InfoBar from "./components/InfoBar";
 import HUD from "./components/HUD";
 import Scoreboard from "./components/Scoreboard";
 import SuitIcon from "./components/SuitIcon";
+import Card from "./components/Card";
 
 // Arcade integration: shared login + same-origin /bugger socket namespace.
 const arcadeToken = localStorage.getItem("arcade_token");
@@ -36,14 +37,6 @@ function toggleArcadeTheme() {
 // ===============================
 // HELPERS
 // ===============================
-function getCardImage(card) {
-  if (!card?.rank || !card?.suit) return `${import.meta.env.BASE_URL}cards/Back.svg`;
-  const suit = card.suit.toLowerCase();
-  const rankMap = { A: "ace", K: "king", Q: "queen", J: "jack" };
-  const rank = rankMap[card.rank] || card.rank.toLowerCase();
-  return `${import.meta.env.BASE_URL}cards/${rank}_of_${suit}.svg`;
-}
-
 function getPlayerPosition(players, myId, playerId) {
   if (!players || !myId) return "bottom";
   const myIndex = players.findIndex((p) => p.id === myId);
@@ -473,9 +466,19 @@ export default function App() {
                   {isActive && <span className="opp-turn-dot" />}
                 </div>
                 <div className={`opp-cards opp-cards-${pos}`}>
-                  {Array.from({ length: handSize }).map((_, i) => (
-                    <div key={i} className={`mini-back mb-${pos}`} style={{ "--i": i, "--n": handSize }} />
-                  ))}
+                  {(() => {
+                    const shown = Math.min(handSize, 8);
+                    return Array.from({ length: shown }).map((_, i) => {
+                      const t = i - (shown - 1) / 2;
+                      return (
+                        <div key={i} className="oslot"
+                          style={{ transform: `rotate(${t * 7}deg) translateY(${t * t * 1.6}px)` }}>
+                          <Card back size="mini" />
+                        </div>
+                      );
+                    });
+                  })()}
+                  {handSize > 8 && <span className="opp-count">{handSize}</span>}
                 </div>
               </div>
             );
@@ -494,7 +497,7 @@ export default function App() {
                     <div key={`${p.playerId}-${p.card.rank}-${p.card.suit}`}
                       className={`trick-slot trick-from-${pos} ${isW ? "trick-winner" : ""}`}
                       style={{ animationDelay: `${i * 0.07}s` }}>
-                      <img src={getCardImage(p.card)} alt={`${p.card.rank} ${p.card.suit}`} draggable={false} />
+                      <Card card={p.card} size="small" />
                       <div className="trick-label">{p.playerId === myId ? "You" : playerName}</div>
                     </div>
                   );
@@ -516,21 +519,27 @@ export default function App() {
           {/* My Hand */}
           <div className="my-hand-wrap">
             <div className="my-hand" style={{ "--n": myHand.length }}>
-              {myHand.map((card, i) => {
-                const inTrick = playedCards.some((p) =>
-                  p.card.rank === card.rank && p.card.suit === card.suit && p.playerId === myId
-                );
-                if (inTrick) return null;
-                const playable = phase === "play" && canPlay;
-                return (
-                  <div key={`${card.rank}-${card.suit}-${i}`}
-                    className={`hcard ${playable ? "hcard-live" : "hcard-dim"}`}
-                    style={{ "--i": i }}
-                    onClick={() => playable && playCard(card)}>
-                    <img src={getCardImage(card)} alt={`${card.rank} of ${card.suit}`} draggable={false} />
-                  </div>
-                );
-              })}
+              {(() => {
+                const visible = myHand.filter((card) => !playedCards.some((p) =>
+                  p.card.rank === card.rank && p.card.suit === card.suit && p.playerId === myId));
+                const n = visible.length;
+                const spread = Math.min(5, 56 / Math.max(n, 1));
+                const arc = Math.min(4, 40 / Math.max(n, 1));
+                return visible.map((card, i) => {
+                  const t = i - (n - 1) / 2;
+                  const playable = phase === "play" && canPlay;
+                  return (
+                    <div key={`${card.rank}-${card.suit}`}
+                      className="hslot"
+                      style={{ transform: `rotate(${t * spread}deg) translateY(${t * t * arc}px)` }}>
+                      <div className={`hcard ${playable ? "hcard-live" : "hcard-dim"}`}
+                        onClick={() => playable && playCard(card)}>
+                        <Card card={card} />
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           </div>
         </div>
