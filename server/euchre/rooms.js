@@ -5,7 +5,7 @@
  */
 import { EuchreGame, teamOf } from './engine.js';
 import { chooseAction, BOT_NAMES } from './bot.js';
-import { handFeatures } from './learning.js';
+import { handFeatures, playContext, discardContext } from './learning.js';
 
 // Pacing (ms). EUCHRE_FAST=1 collapses delays — used by the automated tests.
 const FAST = process.env.EUCHRE_FAST === '1';
@@ -42,7 +42,9 @@ class Room {
     this.chatLog = [];
     this.paused = false;
     this.botDifficulty = 'hard';
-    this.pendingBid = null; // maker's bid context, recorded at hand end
+    this.pendingBid = null;     // maker's bid context, recorded at hand end
+    this.pendingPlays = [];     // every card-play decision this hand
+    this.pendingDiscard = null; // dealer's discard decision this hand
   }
 
   setDifficulty(userId, level) {
@@ -184,16 +186,45 @@ class Room {
   }
 
   async applyEngineAction(seat, action) {
+    // Capture decision context BEFORE the engine mutates state.
+    let playCtx = null, discardCtx = null;
+    if (this.manager.learning && this.engine.phase === 'play' && action && action.type === 'play_card') {
+      const card = this.engine.hands[seat].find((c) => c.id === action.card);
+      if (card) playCtx = { seat, bucket: playContext(this.engine, seat, card), trickWin: false };
+    } else if (this.manager.learning && this.engine.phase === 'discard' && action && action.type === 'discard') {
+      const card = this.engine.hands[seat].find((c) => c.id === action.card);
+      if (card) discardCtx = { seat, bucket: discardContext(this.engine.hands[seat], card, this.engine.trump) };
+    }
     const events = this.engine.applyAction(seat, action); // throws if illegal
+    if (playCtx) this.pendingPlays.push(playCtx);
+    if (discardCtx) this.pendingDiscard = discardCtx;
     for (const e of events) {
       if (e.type === 'trump_set') {
         this.pendingBid = {
           features: handFeatures(this.engine.hands[e.maker], e.suit, e.maker, this.engine.dealer, this.engine.bidRound),
         };
       }
-      if (e.type === 'hand_score' && this.pendingBid && this.manager.learning) {
-        this.manager.learning.record(this.pendingBid.features, e.result, e.points);
-        this.pendingBid = null;
+      if (e.type === 'trick_complete') {
+        const trickPlays = this.pendingPlays.slice(-e.plays.length);
+        for (const pl of trickPlays) {
+          if (pl.seat % 2 === e.winner % 2) pl.trickWin = true;
+        }
+      }
+      if (e.type === 'hand_score' && this.manager.learning) {
+        if (this.pendingBid) {
+          this.manager.learning.record(this.pendingBid.features, e.result, e.points, true, e.alone);
+          this.pendingBid = null;
+        }
+        for (const pl of this.pendingPlays) {
+          const delta = pl.seat % 2 === e.scoringTeam ? e.points : -e.points;
+          this.manager.learning.recordPlay(pl.bucket, pl.trickWin, delta);
+        }
+        if (this.pendingDiscard) {
+          const delta = this.pendingDiscard.seat % 2 === e.scoringTeam ? e.points : -e.points;
+          this.manager.learning.recordDiscard(this.pendingDiscard.bucket, delta);
+        }
+        this.pendingPlays = [];
+        this.pendingDiscard = null;
       }
     }
     await this.persistEvents(events);

@@ -6,6 +6,7 @@ import {
   effectiveSuit, trickValue, isRightBower, isLeftBower, legalPlays,
   SUITS, SAME_COLOR, teamOf,
 } from './engine.js';
+import { playContext, discardContext } from './learning.js';
 
 const BOT_NAMES = ['Rosie', 'Petal', 'Blossom', 'Coral', 'Fuchsia', 'Magenta'];
 
@@ -82,9 +83,12 @@ function chooseBid(view, seat, opts = {}) {
     const verb = seat === dealer ? 'pick_up' : 'order_up';
 
     const ev = learnedCall(trump, 1);
+    const aloneEv = learning && opts.features
+      ? learning.expectedValue(opts.features(hand, trump, seat, dealer, 1), 25, true) : null;
     if (ev !== null) {
       // Two-sided gate: history must clearly say "profitable" to call, and a
       // clearly bad context passes even when the heuristic is tempted.
+      if (aloneEv !== null && aloneEv >= 1.9 && aloneEv > ev) return { type: verb, alone: true };
       if (ev >= 1.7 && score >= ALONE_THRESHOLD - 15) return { type: verb, alone: true };
       if (ev >= 0.45 && score >= CALL_THRESHOLD - 20) return { type: verb, alone: false };
       if (ev <= 0.1) return { type: 'pass' };
@@ -207,20 +211,58 @@ function choosePlay(view, seat) {
   return { type: 'play_card', card: lowest(legal).id };
 }
 
+/** Hard mode: let the learned play table override the heuristic when it has
+ *  clearly better-scoring options for this exact context. */
+function learnedPlay(view, seat, learning) {
+  const heuristic = choosePlay(view, seat);
+  if (!learning) return heuristic;
+  const legalIds = new Set(view.myActions.map((a) => a.card));
+  const legal = view.hand.filter((c) => legalIds.has(c.id));
+  if (legal.length < 2) return heuristic;
+  const g = { trick: view.trick, trump: view.trump, maker: view.maker, trickCount: view.trickCount };
+  let best = null, bestVal = -Infinity, heuristicVal = null;
+  for (const card of legal) {
+    const v = learning.playValue(playContext(g, seat, card));
+    if (v !== null && v > bestVal) { bestVal = v; best = card; }
+    if (card.id === heuristic.card && v !== null) heuristicVal = v;
+  }
+  // Only override when the table knows both options and the gap is real.
+  if (best && heuristicVal !== null && bestVal - heuristicVal > 0.12) {
+    return { type: 'play_card', card: best.id };
+  }
+  return heuristic;
+}
+
+function learnedDiscard(view, learning) {
+  const heuristic = chooseDiscard(view);
+  if (!learning) return heuristic;
+  let best = null, bestVal = -Infinity, heuristicVal = null;
+  for (const card of view.hand) {
+    const v = learning.discardValue(discardContext(view.hand, card, view.trump));
+    if (v !== null && v > bestVal) { bestVal = v; best = card; }
+    if (card.id === heuristic.card && v !== null) heuristicVal = v;
+  }
+  if (best && heuristicVal !== null && bestVal - heuristicVal > 0.12) {
+    return { type: 'discard', card: best.id };
+  }
+  return heuristic;
+}
+
 /** Entry point: pick an action for `seat` given its redacted view.
  *  opts: { difficulty: 'easy'|'medium'|'hard', learning, features } */
 function chooseAction(view, seat, opts = {}) {
+  const hard = opts.difficulty === 'hard' ? opts.learning : null;
   switch (view.phase) {
     case 'bid1':
     case 'bid2': return chooseBid(view, seat, opts);
-    case 'discard': return chooseDiscard(view);
+    case 'discard': return hard ? learnedDiscard(view, hard) : chooseDiscard(view);
     case 'play': {
       if (opts.difficulty === 'easy' && Math.random() < 0.18 && view.myActions.length > 1) {
         // Easy bots fumble: random legal card instead of the considered one.
         const a = view.myActions[Math.floor(Math.random() * view.myActions.length)];
         return { type: 'play_card', card: a.card };
       }
-      return choosePlay(view, seat);
+      return hard ? learnedPlay(view, seat, hard) : choosePlay(view, seat);
     }
     default: return null;
   }

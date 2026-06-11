@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert';
-import { handFeatures, bucketKey, createLearning } from '../server/euchre/learning.js';
+import { handFeatures, bucketKey, createLearning, cardClass, playContext, discardContext } from '../server/euchre/learning.js';
 import { simulateGames } from '../server/euchre/simulate.js';
 import { createMemStore } from '../server/db.js';
 import { chooseAction } from '../server/euchre/bot.js';
@@ -21,7 +21,8 @@ test('handFeatures: left bower counts as trump; bucket is stable', () => {
   assert.strictEqual(f.offAces, 1, 'AS counts, 9C does not');
   assert.strictEqual(f.seatRel, 1);
   assert.strictEqual(f.dealerTeam, 0, 'seat 1 vs dealer 0 = other team');
-  assert.strictEqual(bucketKey(f), '3|2|1|1|1|0');
+  assert.strictEqual(bucketKey(f), '3|2|1|1|1|0|0');
+  assert.strictEqual(bucketKey(f, true), '3|2|1|1|1|0|1', 'alone calls bucket separately');
 });
 
 test('learning: record + expectedValue with trial gating', async () => {
@@ -38,6 +39,25 @@ test('learning: record + expectedValue with trial gating', async () => {
   assert.ok(learning.expectedValue(weak) < 0, 'euchre-heavy context has negative EV');
 });
 
+test('card classes and play/discard contexts', () => {
+  assert.strictEqual(cardClass(C('JD'), 'H'), 'BW', 'left bower');
+  assert.strictEqual(cardClass(C('AH'), 'H'), 'TH');
+  assert.strictEqual(cardClass(C('9H'), 'H'), 'TL');
+  assert.strictEqual(cardClass(C('AS'), 'H'), 'OA');
+  assert.strictEqual(cardClass(C('QS'), 'H'), 'OH');
+  assert.strictEqual(cardClass(C('9S'), 'H'), 'OL');
+  // leading as maker, first trick
+  const g = { trick: [], trump: 'H', maker: 0, trickCount: 0 };
+  assert.strictEqual(playContext(g, 0, C('JH')), 'M|0|0|BW|x|x');
+  // following as defender, opponent winning, can beat
+  const g2 = { trick: [{ seat: 0, card: C('KH') }], trump: 'H', maker: 0, trickCount: 4 };
+  assert.strictEqual(playContext(g2, 1, C('AH')), 'D|2|1|TH|0|1');
+  // discard: dumping the lone club creates a void
+  const hand = ['JH', 'AH', 'KH', '9C', 'AD', 'KD'].map(C);
+  assert.strictEqual(discardContext(hand, C('9C'), 'H'), 'OL|1');
+  assert.strictEqual(discardContext(hand, C('KD'), 'H'), 'OH|0');
+});
+
 test('simulation: 400 self-play games stay legal and persist buckets', { timeout: 60000 }, async () => {
   const store = createMemStore();
   const learning = createLearning(store);
@@ -48,6 +68,13 @@ test('simulation: 400 self-play games stay legal and persist buckets', { timeout
   assert.ok(result.euchres > 0 && result.marches > 0, 'varied outcomes');
   const persisted = await store.loadEuchreBidStats();
   assert.strictEqual(persisted.length, result.buckets, 'flushed to store');
+  const playRows = await store.loadEuchrePlayStats();
+  assert.ok(playRows.length > 80, 'play buckets persisted: ' + playRows.length);
+  let playTrials = 0;
+  for (const r of playRows) playTrials += Number(r.trials);
+  assert.ok(playTrials > 15000, 'every card play recorded: ' + playTrials);
+  const discardRows = await store.loadEuchreDiscardStats();
+  assert.ok(discardRows.length >= 4, 'discard buckets persisted: ' + discardRows.length);
 
   // The learned table changes hard-bot bids: a garbage round-2 hand whose
   // context has clearly negative EV should now pass rather than call.

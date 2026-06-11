@@ -64,10 +64,15 @@ export async function main(opts = {}) {
     }
   });
   app.get('/api/euchre/ai-stats', async (req, res) => {
-    let trials = 0, points = 0, euchres = 0;
+    let trials = 0, points = 0, euchres = 0, playTrials = 0;
     for (const s of learning.cache.values()) { trials += s.trials; points += s.points; euchres += s.euchres; }
-    res.json({ buckets: learning.cache.size, handsObserved: trials, euchres,
-      avgMakerPoints: trials ? +(points / trials).toFixed(3) : null });
+    for (const s of learning.plays.values()) { playTrials += s.trials; }
+    res.json({
+      bidBuckets: learning.cache.size, handsObserved: trials, euchres,
+      avgMakerPoints: trials ? +(points / trials).toFixed(3) : null,
+      playBuckets: learning.plays.size, playsObserved: playTrials,
+      discardBuckets: learning.discards.size,
+    });
   });
 
   euchreNsp.on('connection', (socket) => {

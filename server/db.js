@@ -86,6 +86,19 @@ CREATE TABLE IF NOT EXISTS euchre_bid_stats (
   points INT NOT NULL DEFAULT 0,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS euchre_play_stats (
+  bucket TEXT PRIMARY KEY,
+  trials INT NOT NULL DEFAULT 0,
+  trick_wins INT NOT NULL DEFAULT 0,
+  points INT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS euchre_discard_stats (
+  bucket TEXT PRIMARY KEY,
+  trials INT NOT NULL DEFAULT 0,
+  points INT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS encore_artists (
   id SERIAL PRIMARY KEY,
   name TEXT UNIQUE NOT NULL,
@@ -243,6 +256,31 @@ export function createPgStore(pool) {
          VALUES ($1,$2,$3,$4,$5,$6, now())
          ON CONFLICT (bucket) DO UPDATE SET trials=$2, made=$3, marches=$4, euchres=$5, points=$6, updated_at=now()`,
         [bucket, s.trials, s.made, s.marches, s.euchres, s.points]
+      );
+    },
+
+    async loadEuchrePlayStats() {
+      const r = await q('SELECT bucket, trials, trick_wins, points FROM euchre_play_stats');
+      return r.rows;
+    },
+    async saveEuchrePlayStat(bucket, s) {
+      await q(
+        `INSERT INTO euchre_play_stats (bucket, trials, trick_wins, points, updated_at)
+         VALUES ($1,$2,$3,$4, now())
+         ON CONFLICT (bucket) DO UPDATE SET trials=$2, trick_wins=$3, points=$4, updated_at=now()`,
+        [bucket, s.trials, s.trickWins, s.points]
+      );
+    },
+    async loadEuchreDiscardStats() {
+      const r = await q('SELECT bucket, trials, points FROM euchre_discard_stats');
+      return r.rows;
+    },
+    async saveEuchreDiscardStat(bucket, s) {
+      await q(
+        `INSERT INTO euchre_discard_stats (bucket, trials, points, updated_at)
+         VALUES ($1,$2,$3, now())
+         ON CONFLICT (bucket) DO UPDATE SET trials=$2, points=$3, updated_at=now()`,
+        [bucket, s.trials, s.points]
       );
     },
 
@@ -424,6 +462,8 @@ export function createMemStore() {
   const euchreStates = new Map();
   const encoreGames = [];
   const bidStats = new Map();
+  const playStats = new Map();
+  const discardStats = new Map();
   let userId = 0, gameId = 0, friendshipId = 0, inviteId = 0, encoreId = 0;
   return {
     kind: 'memory',
@@ -505,6 +545,10 @@ export function createMemStore() {
 
     async loadEuchreBidStats() { return Array.from(bidStats.entries()).map(([bucket, s]) => ({ bucket, ...s })); },
     async saveEuchreBidStat(bucket, s) { bidStats.set(bucket, { ...s }); },
+    async loadEuchrePlayStats() { return Array.from(playStats.entries()).map(([bucket, s]) => ({ bucket, trials: s.trials, trick_wins: s.trickWins, points: s.points })); },
+    async saveEuchrePlayStat(bucket, s) { playStats.set(bucket, { ...s }); },
+    async loadEuchreDiscardStats() { return Array.from(discardStats.entries()).map(([bucket, s]) => ({ bucket, ...s })); },
+    async saveEuchreDiscardStat(bucket, s) { discardStats.set(bucket, { ...s }); },
     async listEncoreArtists() { return []; },
     async createEncoreGame(userId, artistKey, challengeFrom = null) {
       const g = { id: ++encoreId, user_id: userId, artist_key: artistKey, status: 'playing', won: false, guesses: [], challenge_from: challengeFrom, created_at: new Date(), finished_at: null };
