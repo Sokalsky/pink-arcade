@@ -219,7 +219,21 @@ for (const s of seed) {
   }
 }
 
+// Dedupe alias spellings (Jay-Z/JAY Z, 2Pac/Tupac, accent variants).
+const normName = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+const ALIAS = { '2pac': 'tupac' };
+const seenKeys = new Map();
+const deduped = [];
 finals.sort((x, y) => y.fans - x.fans || x.name.localeCompare(y.name));
+for (const f of finals) {
+  const k = ALIAS[normName(f.name)] || normName(f.name);
+  const kept = seenKeys.get(k);
+  if (kept) { if (!kept.imageUrl && f.imageUrl) kept.imageUrl = f.imageUrl; continue; }
+  seenKeys.set(k, f);
+  deduped.push(f);
+}
+finals.length = 0;
+finals.push(...deduped);
 console.log('Writing ' + finals.length + ' artists to the database…');
 await pool.query(`CREATE TABLE IF NOT EXISTS encore_artists (
   id SERIAL PRIMARY KEY, name TEXT UNIQUE NOT NULL, debut INT NOT NULL,
