@@ -133,6 +133,7 @@ class EuchreGame {
     this.trickLeader = null;
     this.trickCount = 0;
     this.tricksTeam = [0, 0];
+    this.tricksSeat = [0, 0, 0, 0];
     this.lastTrick = null;
     this.lastHandResult = null;
   }
@@ -164,6 +165,7 @@ class EuchreGame {
     this.trickLeader = null;
     this.trickCount = 0;
     this.tricksTeam = [0, 0];
+    this.tricksSeat = [0, 0, 0, 0];
     this.lastTrick = null;
     this.lastHandResult = null;
     this.phase = 'bid1';
@@ -357,6 +359,7 @@ class EuchreGame {
     // Trick complete
     const winner = winnerOfTrick(this.trick, this.trump);
     this.tricksTeam[teamOf(winner)] += 1;
+    this.tricksSeat[winner] += 1;
     this.trickCount += 1;
     this.lastTrick = { plays: this.trick.map((p) => ({ seat: p.seat, card: p.card.id })), winner };
     events.push({
@@ -422,6 +425,7 @@ class EuchreGame {
       trickLeader: this.trickLeader,
       trickCount: this.trickCount,
       tricksTeam: this.tricksTeam.slice(),
+      tricksSeat: this.tricksSeat.slice(),
       scores: this.scores.slice(),
       lastTrick: this.lastTrick,
       lastHandResult: this.lastHandResult,

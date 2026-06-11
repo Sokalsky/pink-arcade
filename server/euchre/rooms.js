@@ -80,8 +80,8 @@ class Room {
   addBot(seat) {
     if (this.status !== 'waiting') throw new Error('Game already started');
     if (this.seats[seat] !== null) throw new Error('Seat taken');
-    const used = new Set(this.seats.filter(Boolean).map((s) => s.name));
-    const name = BOT_NAMES.find((n) => !used.has(n)) || 'Bot';
+    const used = new Set(this.seats.filter(Boolean).map((s) => s.name.replace(' 🤖', '')));
+    const name = BOT_NAMES.find((n) => !used.has(n)) || 'Bot ' + (seat + 1);
     this.seats[seat] = { kind: 'bot', userId: null, name: name + ' 🤖', connected: true };
   }
 
@@ -334,7 +334,7 @@ class Room {
         turnedDownSuit: e.turnedDownSuit, bidRound: e.bidRound, trump: e.trump,
         maker: e.maker, alone: e.alone, inactiveSeat: e.inactiveSeat, turn: e.turn,
         trick: e.trick, trickLeader: e.trickLeader, trickCount: e.trickCount,
-        tricksTeam: e.tricksTeam, lastTrick: e.lastTrick, lastHandResult: e.lastHandResult,
+        tricksTeam: e.tricksTeam, tricksSeat: e.tricksSeat, lastTrick: e.lastTrick, lastHandResult: e.lastHandResult,
       } : null,
     };
   }
@@ -453,6 +453,7 @@ class RoomManager {
         room.chatLog = snap.chatLog || [];
         const engine = new EuchreGame({});
         Object.assign(engine, snap.engine);
+        if (!Array.isArray(engine.tricksSeat)) engine.tricksSeat = [0, 0, 0, 0];
         room.engine = engine;
         room.touchHumanPresence();
         this.rooms.set(snap.code, room);

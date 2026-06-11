@@ -615,6 +615,13 @@ function renderGame() {
       const chip = document.createElement('span'); chip.className = 'chip away'; chip.textContent = 'AWAY';
       plate.appendChild(chip);
     }
+    if (g.trump && g.tricksSeat && g.inactiveSeat !== seat) {
+      const tb = document.createElement('span');
+      tb.className = 'chip trick-count' + (g.tricksSeat[seat] > 0 ? ' has' : '');
+      tb.textContent = g.tricksSeat[seat];
+      tb.title = 'Tricks won this hand';
+      plate.appendChild(tb);
+    }
     if (bidding && state.lastBids[seat]) {
       const chip = document.createElement('span'); chip.className = 'bid-chip';
       chip.textContent = state.lastBids[seat];
@@ -634,25 +641,6 @@ function renderGame() {
     }
   }
 
-  // up-card spot (with dealer tag, Trickster-style)
-  const up = $('#upcard-spot');
-  up.innerHTML = '';
-  if (g.phase === 'bid1' && g.upcard) {
-    up.appendChild(cardEl(g.upcard, { size: 'small' }));
-  } else if (g.phase === 'bid2') {
-    const back = cardEl(null, { size: 'small' });
-    back.style.opacity = '0.85';
-    up.appendChild(back);
-    const cap = document.createElement('div');
-    cap.textContent = SUIT_NAME[g.turnedDownSuit] + ' turned down';
-    up.appendChild(cap);
-  }
-  if (g.phase === 'bid1' && g.upcard) {
-    const cap = document.createElement('div');
-    cap.textContent = 'up-card';
-    up.appendChild(cap);
-  }
-
   // trick
   const plays = state.frozenTrick ? state.frozenTrick.plays
     : g.trick.map((p) => ({ seat: p.seat, card: p.card.id }));
@@ -669,6 +657,34 @@ function renderGame() {
       animateTrickCard(el, p.seat);
     }
   }
+
+  // up-card sits in front of the DEALER (their trick spot is free during bidding)
+  $('#upcard-spot').innerHTML = '';
+  const dealerSpot = $('#trick-' + posOf(g.dealer));
+  if (state.frozenTrick) {
+    // previous trick still on display — the up-card waits for the next render
+  } else if (g.phase === 'bid1' && g.upcard) {
+    const wrap = document.createElement('div');
+    wrap.className = 'upcard-wrap';
+    wrap.appendChild(cardEl(g.upcard, { size: 'small' }));
+    const cap = document.createElement('div');
+    cap.className = 'upcard-tag';
+    cap.textContent = 'up-card';
+    wrap.appendChild(cap);
+    dealerSpot.appendChild(wrap);
+  } else if (g.phase === 'bid2') {
+    const wrap = document.createElement('div');
+    wrap.className = 'upcard-wrap';
+    const back = cardEl(null, { size: 'small' });
+    back.style.opacity = '0.8';
+    wrap.appendChild(back);
+    const cap = document.createElement('div');
+    cap.className = 'upcard-tag';
+    cap.textContent = SUIT_NAME[g.turnedDownSuit] + ' turned down';
+    wrap.appendChild(cap);
+    dealerSpot.appendChild(wrap);
+  }
+
 
   renderMyHand(g);
   renderBidPanel(g);

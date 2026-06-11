@@ -514,3 +514,20 @@ body.dark #invite-pop { background: #191d24; border-color: #3a4154; }
 @media (max-width: 760px) {
   #trump-banner { font-size: .78rem; top: 46px; left: 12px; padding: 5px 12px; }
 }
+
+/* up-card in front of the dealer */
+.upcard-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.upcard-tag {
+  color: #fff; font-weight: 800; font-size: .72rem;
+  text-shadow: 0 1px 3px rgba(0,0,0,.5); white-space: nowrap;
+}
+
+/* per-player trick counter */
+.plate .chip.trick-count {
+  background: rgba(0,0,0,.35); color: rgba(255,255,255,.75);
+  border-radius: 50%; width: 22px; height: 22px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: .8rem; font-weight: 900;
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35);
+}
+.plate .chip.trick-count.has { background: #fff; color: var(--pink-700); box-shadow: 0 2px 5px rgba(0,0,0,.3); }
