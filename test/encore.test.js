@@ -23,6 +23,15 @@ test('compareArtists chip semantics', () => {
   assert.strictEqual(fb.genre.state, 'match');
   assert.strictEqual(fb.country.state, 'match');
 
+  // same continent -> yellow; different continent -> miss
+  const drake = { name: 'Drake', debut: 2009, members: 1, popularity: 16, gender: 'male', genre: 'Hip-Hop', country: 'CA' };
+  const usTarget = { ...target, country: 'US', genre: 'Hip-Hop' };
+  assert.strictEqual(compareArtists(drake, usTarget).country.state, 'close', 'CA vs US shares North America');
+  const seTarget = { ...target, country: 'SE' };
+  assert.strictEqual(compareArtists(drake, seTarget).country.state, 'miss', 'CA vs SE is cross-continent');
+  const krGuess = { ...drake, country: 'KR' };
+  assert.strictEqual(compareArtists(krGuess, { ...target, country: 'JP' }).country.state, 'close', 'KR vs JP shares Asia');
+
   const cross = compareArtists(
     { name: 'Metallica', debut: 1983, members: 4, popularity: 70, gender: 'male', genre: 'Metal', country: 'US' },
     target

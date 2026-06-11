@@ -45,6 +45,22 @@ function genreFamily(genre) {
   return GENRE_FAMILIES.findIndex((f) => f.includes(genre));
 }
 
+// ISO-3166 alpha-2 -> continent (NA covers the Caribbean + Central America)
+const CONTINENT = (() => {
+  const m = {};
+  const add = (cont, codes) => { for (const c of codes.split(' ')) m[c] = cont; };
+  add('NA', 'US CA MX PR JM TT BB CU DO HT BS BZ CR SV GT HN NI PA GD LC VC AG DM KN GP MQ KY BM AW CW');
+  add('SA', 'CO BR AR CL PE VE EC UY PY BO GY SR GF');
+  add('EU', 'GB IE FR DE ES PT IT NL BE LU CH AT SE NO DK FI IS PL CZ SK HU RO BG GR HR SI RS BA MK AL ME XK UA BY RU MD LT LV EE MT CY TR AM GE AZ MC AD SM LI FO GI JE GG IM');
+  add('AS', 'KR JP CN TW HK MO IN PK BD LK NP TH VN PH ID MY SG KH LA MM MN KZ UZ KG TJ TM AF IR IQ IL PS JO LB SY SA AE QA KW BH OM YE');
+  add('AF', 'ZA NG GH SN CI CM CD CG KE TZ UG ET EG MA DZ TN LY SD ML BF NE TD GN GM SL LR TG BJ RW BI ZM ZW MW MZ AO NA BW LS SZ MG MU SC CV GQ GA SO DJ ER');
+  add('OC', 'AU NZ FJ PG WS TO VU SB NC PF GU');
+  return m;
+})();
+function continentOf(code) {
+  return CONTINENT[String(code || '').toUpperCase()] || null;
+}
+
 function normalize(name) {
   return String(name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9&+]/g, '');
@@ -68,7 +84,11 @@ export function compareArtists(guess, target) {
       state: guess.genre === target.genre ? 'match'
         : (genreFamily(guess.genre) === genreFamily(target.genre) ? 'close' : 'miss'),
     },
-    country: { value: guess.country, state: guess.country === target.country ? 'match' : 'miss' },
+    country: {
+      value: guess.country,
+      state: guess.country === target.country ? 'match'
+        : (continentOf(guess.country) && continentOf(guess.country) === continentOf(target.country) ? 'close' : 'miss'),
+    },
     correct: normalize(guess.name) === normalize(target.name),
   };
 }
