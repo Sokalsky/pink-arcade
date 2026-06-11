@@ -17,6 +17,22 @@ function setPool(artists) {
   BY_KEY = new Map(ARTISTS.map((a) => [normalize(a.name), a]));
 }
 
+/** JSONB arrives parsed from Postgres but as a string from pg-mem (tests). */
+function parseGuesses(value) {
+  let list = value;
+  if (typeof list === 'string') { try { list = JSON.parse(list); } catch { list = []; } }
+  return Array.isArray(list) ? list : [];
+}
+
+/** Older stored guesses predate artist images — patch them in on the way out. */
+function withImages(guesses) {
+  return parseGuesses(guesses).map((g) => {
+    if (g.imageUrl) return g;
+    const a = BY_KEY.get(normalize(g.name));
+    return a && a.imageUrl ? { ...g, imageUrl: a.imageUrl } : g;
+  });
+}
+
 const GENRE_FAMILIES = [
   ['Rock', 'Alternative', 'Indie', 'Metal', 'Punk'],
   ['Hip-Hop', 'R&B', 'Soul'],
@@ -111,7 +127,7 @@ export function mountEncore({ hostApp, store, presence }) {
       const guess = BY_KEY.get(normalize(name));
       if (!guess) return res.status(400).json({ error: 'Pick an artist from the list.' });
       const target = BY_KEY.get(normalize(game.artist_key));
-      const guesses = Array.isArray(game.guesses) ? game.guesses : [];
+      const guesses = parseGuesses(game.guesses);
       if (guesses.some((g) => normalize(g.name) === normalize(guess.name))) {
         return res.status(409).json({ error: 'Already guessed that one.' });
       }
@@ -189,7 +205,7 @@ export function mountEncore({ hostApp, store, presence }) {
       game: {
         gameId: game.id,
         status: game.status,
-        guesses: game.guesses || [],
+        guesses: withImages(game.guesses),
         maxGuesses: MAX_GUESSES,
         challenge: game.challenge_from != null,
       },
@@ -202,7 +218,7 @@ export function mountEncore({ hostApp, store, presence }) {
     res.json({
       game: {
         gameId: game.id,
-        guesses: game.guesses || [],
+        guesses: withImages(game.guesses),
         maxGuesses: MAX_GUESSES,
       },
     });

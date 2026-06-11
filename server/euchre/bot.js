@@ -83,11 +83,12 @@ function chooseBid(view, seat, opts = {}) {
 
     const ev = learnedCall(trump, 1);
     if (ev !== null) {
-      // Call when history says this context wins on average; go alone when it
-      // says the context usually marches.
-      if (ev >= 1.6 && score >= CALL_THRESHOLD) return { type: verb, alone: true };
-      if (ev >= 0.25) return { type: verb, alone: false };
-      if (ev < 0.25 && score < ALONE_THRESHOLD) return { type: 'pass' };
+      // Two-sided gate: history must clearly say "profitable" to call, and a
+      // clearly bad context passes even when the heuristic is tempted.
+      if (ev >= 1.7 && score >= ALONE_THRESHOLD - 15) return { type: verb, alone: true };
+      if (ev >= 0.45 && score >= CALL_THRESHOLD - 20) return { type: verb, alone: false };
+      if (ev <= 0.1) return { type: 'pass' };
+      // murky middle: fall through to the heuristic thresholds below
     }
     if (blunder) return { type: 'pass' };
     if (score >= aloneAt) return { type: verb, alone: true };
@@ -112,8 +113,12 @@ function chooseBid(view, seat, opts = {}) {
     return { type: 'call_trump', suit: best, alone: bestHeuristic >= aloneAt };
   }
   if (bestEv !== null) {
-    if (bestEv >= 1.6 && bestHeuristic >= CALL_THRESHOLD) return { type: 'call_trump', suit: best, alone: true };
-    if (bestEv >= 0.25) return { type: 'call_trump', suit: best, alone: false };
+    if (bestEv >= 1.7 && bestHeuristic >= ALONE_THRESHOLD - 15) return { type: 'call_trump', suit: best, alone: true };
+    if (bestEv >= 0.45 && bestHeuristic >= CALL_THRESHOLD - 20) return { type: 'call_trump', suit: best, alone: false };
+    if (bestEv <= 0.1) return { type: 'pass' };
+    // murky middle: heuristic decides
+    if (bestHeuristic >= aloneAt) return { type: 'call_trump', suit: best, alone: true };
+    if (bestHeuristic >= callAt) return { type: 'call_trump', suit: best, alone: false };
     return { type: 'pass' };
   }
   if (blunder) return { type: 'pass' };

@@ -23,10 +23,6 @@
 
 <main>
   <section class="panel game-panel">
-    <div class="game-head">
-      <h1>🎤 Encore</h1>
-      <p class="tagline">Guess the mystery artist. Chips show how close you are — <span class="chipdemo match">match</span> <span class="chipdemo close">close</span> <span class="chipdemo miss">miss</span>, arrows point toward the answer.</p>
-    </div>
 
     <div id="challenges" class="challenges hidden"></div>
     <div id="challenge-banner" class="challenge-banner hidden"></div>
@@ -38,6 +34,12 @@
     </div>
 
     <div id="board"></div>
+
+    <div class="legend">
+      <span class="chipdemo miss">No Match</span>
+      <span class="chipdemo close">Close</span>
+      <span class="chipdemo match">Match</span>
+    </div>
 
     <div id="endgame" class="endgame hidden">
       <h2 id="end-title"></h2>

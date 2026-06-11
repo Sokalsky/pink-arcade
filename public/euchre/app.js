@@ -563,13 +563,18 @@ function renderGame() {
   $('#score-1').textContent = g.scores[them];
   $('#tricks-0').textContent = g.tricksTeam[us] ? '●'.repeat(g.tricksTeam[us]) : '';
   $('#tricks-1').textContent = g.tricksTeam[them] ? '●'.repeat(g.tricksTeam[them]) : '';
+  const banner = $('#trump-banner');
   if (g.trump) {
+    banner.innerHTML = '<span class="tb-suit ' + (RED[g.trump] ? 'red' : 'black') + '">' + SUIT_SYM[g.trump] + '</span> ' +
+      SUIT_NAME[g.trump] + ' · called by <b>' + seatName(g.maker) + '</b>' + (g.alone ? ' (alone)' : '');
+    banner.classList.remove('hidden');
     $('#trump-display').innerHTML = 'Trump: <span class="' + (RED[g.trump] ? 'red' : '') + '">' +
       SUIT_SYM[g.trump] + '</span> ' + SUIT_NAME[g.trump];
     $('#hand-info').textContent = seatName(g.maker) + (g.alone ? ' · alone' : ' · maker');
   } else {
+    banner.classList.add('hidden');
     $('#trump-display').textContent = '';
-    $('#hand-info').textContent = 'Hand ' + g.handNumber;
+    $('#hand-info').textContent = 'Hand ' + g.handNumber + ' · ' + seatName(g.dealer) + ' deals';
   }
 
   // seats
@@ -589,7 +594,17 @@ function renderGame() {
     pname.title = info.name;
     plate.appendChild(pname);
     if (seat === g.dealer) {
-      const chip = document.createElement('span'); chip.className = 'chip'; chip.textContent = 'DEALER';
+      const chip = document.createElement('span');
+      chip.className = 'chip dealer-badge';
+      chip.textContent = 'D';
+      chip.title = 'Dealer';
+      plate.appendChild(chip);
+    }
+    if (g.trump && seat === g.maker) {
+      const chip = document.createElement('span');
+      chip.className = 'chip maker-badge ' + (RED[g.trump] ? 'red' : 'black');
+      chip.textContent = SUIT_SYM[g.trump];
+      chip.title = 'Called ' + SUIT_NAME[g.trump] + (g.alone ? ' — going alone' : '');
       plate.appendChild(chip);
     }
     if (g.alone && seat === g.maker) {
@@ -632,10 +647,10 @@ function renderGame() {
     cap.textContent = SUIT_NAME[g.turnedDownSuit] + ' turned down';
     up.appendChild(cap);
   }
-  if (bidding) {
-    const tag = document.createElement('div'); tag.className = 'dealer-tag'; tag.textContent = 'Dealer';
-    const nm = document.createElement('div'); nm.className = 'dealer-name'; nm.textContent = seatName(g.dealer);
-    up.appendChild(tag); up.appendChild(nm);
+  if (g.phase === 'bid1' && g.upcard) {
+    const cap = document.createElement('div');
+    cap.textContent = 'up-card';
+    up.appendChild(cap);
   }
 
   // trick

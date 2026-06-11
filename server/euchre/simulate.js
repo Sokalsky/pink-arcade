@@ -7,7 +7,7 @@ import { EuchreGame } from './engine.js';
 import { chooseAction } from './bot.js';
 import { handFeatures } from './learning.js';
 
-export async function simulateGames(n, learning, { difficulty = 'hard' } = {}) {
+export async function simulateGames(n, learning, { difficulty = 'hard', exploration = 0.25 } = {}) {
   let hands = 0, euchres = 0, marches = 0, calls = 0;
   const opts = { difficulty, learning, features: handFeatures };
   for (let g = 0; g < n; g++) {
@@ -20,7 +20,18 @@ export async function simulateGames(n, learning, { difficulty = 'hard' } = {}) {
       if (game.phase === 'hand_over') { game.startHand(); continue; }
       const seat = game.turn;
       const view = game.viewFor(seat);
-      const action = chooseAction(view, seat, opts);
+      let action = chooseAction(view, seat, opts);
+      // Exploration: sometimes force a call the policy wouldn't make, so the
+      // table learns what BAD calls cost instead of only seeing cherry-picked
+      // ones (that selection bias is what made early bots overconfident).
+      if (exploration > 0 && action && action.type === 'pass' && Math.random() < exploration) {
+        if (view.phase === 'bid1') {
+          action = { type: seat === view.dealer ? 'pick_up' : 'order_up', alone: false };
+        } else if (view.phase === 'bid2') {
+          const callable = view.myActions.filter((a) => a.type === 'call_trump' && !a.alone);
+          if (callable.length) action = callable[Math.floor(Math.random() * callable.length)];
+        }
+      }
       const events = game.applyAction(seat, action);
       for (const e of events) {
         if (e.type === 'trump_set') {
