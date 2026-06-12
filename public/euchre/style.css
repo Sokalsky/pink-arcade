@@ -13,8 +13,8 @@
   --felt-1: #d6336c;
   --felt-2: #a61e4d;
   --ink: #4a0e29;
-  --card-w: 92px;
-  --card-h: 132px;
+  --card-w: 106px;
+  --card-h: 152px;
   --red-suit: #e03131;
   --black-suit: #343a40;
   --team0: #f06595;
@@ -173,7 +173,7 @@ body.in-game { overflow: hidden; }
 /* seats & name plates: text directly on the felt */
 .seat { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 20; }
 #seat-north { top: 0; left: 50%; transform: translateX(-50%); }
-#seat-south { bottom: 235px; left: 50%; transform: translateX(-50%); }
+#seat-south { bottom: 265px; left: 50%; transform: translateX(-50%); }
 #seat-west  { left: 0; top: 44%; transform: translateY(-50%); }
 #seat-east  { right: 0; top: 44%; transform: translateY(-50%); }
 
@@ -205,8 +205,8 @@ body.in-game { overflow: hidden; }
 #seat-east .plate.side { transform: rotate(90deg); }
 
 /* opponent fans (card backs) */
-.seat-cards { display: flex; justify-content: center; height: 96px; }
-.seat-cards .fan-slot { width: 26px; overflow: visible; }
+.seat-cards { display: flex; justify-content: center; height: 104px; }
+.seat-cards .fan-slot { width: 28px; overflow: visible; }
 #seat-north .seat-cards { transform: rotate(180deg); margin-top: -34px; }
 #seat-west .seat-cards { transform: rotate(90deg); }
 #seat-east .seat-cards { transform: rotate(-90deg); }
@@ -239,12 +239,12 @@ body.in-game { overflow: hidden; }
 }
 .card.back::after { content: "\1F338"; font-size: 1.3rem; opacity: .85; }
 
-.card.mini { --card-w: 64px; --card-h: 92px; border-radius: 8px; }
+.card.mini { --card-w: 70px; --card-h: 100px; border-radius: 8px; }
 .card.mini.back::after { font-size: 1rem; }
-.card.small { --card-w: 74px; --card-h: 106px; }
-.card.small .pip { font-size: 1.9rem; margin-top: 10px; }
-.card.small .corner { font-size: 1.05rem; }
-.card.small .corner small { font-size: .9rem; }
+.card.small { --card-w: 88px; --card-h: 126px; }
+.card.small .pip { font-size: 2.2rem; margin-top: 12px; }
+.card.small .corner { font-size: 1.2rem; }
+.card.small .corner small { font-size: 1.05rem; }
 
 /* table center: up-card + trick */
 #table-center { position: absolute; inset: 0; z-index: 15; }
@@ -256,10 +256,10 @@ body.in-game { overflow: hidden; }
 #upcard-spot .dealer-tag { text-transform: uppercase; letter-spacing: 1px; font-size: .7rem; opacity: .9; }
 #upcard-spot .dealer-name { font-size: 1.15rem; font-weight: 900; }
 .trick-spot { position: absolute; left: 50%; top: 47%; }
-#trick-north { transform: translate(-50%, -50%) translateY(-72px) rotate(3deg); }
-#trick-south { transform: translate(-50%, -50%) translateY(72px) rotate(-3deg); }
-#trick-west  { transform: translate(-50%, -50%) translateX(-95px) rotate(-6deg); }
-#trick-east  { transform: translate(-50%, -50%) translateX(95px) rotate(6deg); }
+#trick-north { transform: translate(-50%, -50%) translateY(-82px) rotate(3deg); }
+#trick-south { transform: translate(-50%, -50%) translateY(82px) rotate(-3deg); }
+#trick-west  { transform: translate(-50%, -50%) translateX(-110px) rotate(-6deg); }
+#trick-east  { transform: translate(-50%, -50%) translateX(110px) rotate(6deg); }
 .trick-spot .card { box-shadow: 0 8px 18px rgba(0,0,0,.45); }
 .trick-spot .card.winner { outline: 4px solid #ffd43b; animation: winnerPulse .8s ease 2; }
 @keyframes winnerPulse { 50% { transform: scale(1.07); } }
@@ -346,16 +346,16 @@ body.in-game { overflow: hidden; }
 
 /* responsive */
 @media (max-width: 760px) {
-  :root { --card-w: 64px; --card-h: 92px; }
-  .card .pip { font-size: 1.8rem; }
-  .card .corner { font-size: 1.05rem; }
-  .card .corner small { font-size: .9rem; }
-  .card.small { --card-w: 56px; --card-h: 80px; }
-  .card.small .pip { font-size: 1.4rem; }
-  .card.small .corner { font-size: .8rem; }
-  .card.small .corner small { font-size: .7rem; }
-  .card.mini { --card-w: 44px; --card-h: 64px; }
-  #seat-south { bottom: 185px; }
+  :root { --card-w: 74px; --card-h: 106px; }
+  .card .pip { font-size: 2rem; }
+  .card .corner { font-size: 1.15rem; }
+  .card .corner small { font-size: 1rem; }
+  .card.small { --card-w: 64px; --card-h: 92px; }
+  .card.small .pip { font-size: 1.6rem; }
+  .card.small .corner { font-size: .9rem; }
+  .card.small .corner small { font-size: .8rem; }
+  .card.mini { --card-w: 48px; --card-h: 70px; }
+  #seat-south { bottom: 215px; }
   .seat-cards { height: 66px; }
   #seat-north .seat-cards { margin-top: -22px; }
   #trick-west  { transform: translate(-50%, -50%) translateX(-64px) rotate(-6deg); }
