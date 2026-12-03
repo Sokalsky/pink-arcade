@@ -979,7 +979,6 @@ body.theme-dark {
 
 /* hand fan (slots carry the arc transform; inner card keeps the hover) */
 .hslot { width: clamp(34px, calc(60px - var(--n, 7) * 1.6px), 58px); overflow: visible; }
-.hslot:hover { z-index: 30; position: relative; }
 .hcard { transform-origin: 50% 130%; transition: transform .12s ease; }
 .hcard .ecard { --ec-w: clamp(64px, calc(110px - var(--n, 7) * 2.6px), 96px); --ec-h: calc(var(--ec-w) * 1.43); }
 .hcard-live { cursor: pointer; }
@@ -987,9 +986,10 @@ body.theme-dark {
 .hcard-live:hover .ecard { box-shadow: 0 12px 24px rgba(0,0,0,.4); }
 .hcard-dim .ecard { filter: brightness(.6) saturate(.7); }
 /* In the overlapped fan only the left strip of each card shows, so the big
-   centre pip would be sliced in half. Show just the corner index there and
-   reveal the full face on the end card and on hover. */
-.hslot:not(:last-child):not(:hover) .ecard .pip { opacity: 0; }
+   centre pip would be sliced in half. Show just the corner index there; the
+   end card shows its full face. A hovered card rises in place but stays in
+   the stack, so it never covers its neighbours. */
+.hslot:not(:last-child) .ecard .pip { opacity: 0; }
 
 /* opponent back fans */
 .opp-cards-top { gap: 0; }
