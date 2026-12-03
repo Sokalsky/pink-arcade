@@ -346,6 +346,71 @@ function playOutRound(hands, bids, trump, roundCards) {
   return ids.map(id => won[id]);
 }
 
+// ===== READING OTHER PLAYERS' BIDS =====
+// A bid says something about the hand behind it: someone who bid 5 rarely
+// holds junk. When the searches guess the other players' hands, they guess a
+// few times more deals than they need and keep the ones that best fit what
+// each player actually bid.
+//
+// "Fit" compares a player's real bid to what the standard estimate would bid
+// with the guessed hand, allowing for that player's habit: `bias` (how far
+// above/below the estimate they usually bid) and `sd` (how consistent they
+// are). Habits are learned per person from their past games (aiLearning.js
+// getBidHabit); anyone we know nothing about gets DEFAULT_HABIT.
+
+export const DEFAULT_HABIT = { bias: 0, sd: 1.4 };
+
+/** True when at least one player at the table has a habit learned from real rounds */
+function hasLearnedHabits(models) {
+  return !!models && Object.values(models).some(m => m && m.rounds > 0);
+}
+
+function habitFor(models, pid) {
+  const m = models?.[pid];
+  if (!m || !(m.sd > 0)) return DEFAULT_HABIT;
+  return m;
+}
+
+/**
+ * How well does `bids` fit the guessed original hands? (relative weight)
+ * origHands: { pid: [cards dealt at start of round] }, bidOrder: ids in bid order
+ */
+function bidFitWeight(origHands, bidOrder, bids, trump, roundCards, models) {
+  let logW = 0;
+  const before = {};
+  for (let i = 0; i < bidOrder.length; i++) {
+    const pid = bidOrder[i];
+    const bid = bids[pid];
+    if (bid === undefined) break;
+    const hand = origHands[pid];
+    if (hand) {
+      const h = habitFor(models, pid);
+      const est = heuristicBid(hand, roundCards, trump, { ...before }, bidOrder.length, i === bidOrder.length - 1, null);
+      const z = (bid - est - h.bias) / h.sd;
+      logW -= 0.5 * z * z;
+    }
+    before[pid] = bid;
+  }
+  return logW;
+}
+
+/** Keep `k` of the candidate deals, favouring those that fit the bids. */
+function resampleByFit(deals, logWs, k, rng) {
+  const max = Math.max(...logWs);
+  const ws = logWs.map(l => Math.exp(l - max));
+  const total = ws.reduce((a, b) => a + b, 0);
+  if (!(total > 0)) return deals.slice(0, k);
+  const out = [];
+  const step = total / k;
+  let u = rng() * step, acc = 0, j = 0;
+  for (let i = 0; i < k; i++) {
+    const target = u + i * step;
+    while (acc + ws[j] < target && j < ws.length - 1) { acc += ws[j]; j++; }
+    out.push(deals[j]);
+  }
+  return out;
+}
+
 /**
  * @param {Object} opts { budget: approx. card plays to simulate, rng }
  */
@@ -375,10 +440,10 @@ export function searchBid(hand, roundCards, trump, existingBids, playerCount, is
   const perRollout = roundCards * playerCount;
   const samples = Math.max(16, Math.min(200, Math.floor(budget / (candidates.length * perRollout))));
 
-  const total = new Map(candidates.map(b => [b, 0]));
-  for (let k = 0; k < samples; k++) {
+  // Guess deals; if others have already bid, keep the deals that fit their bids
+  const priorIds = Object.keys(existingBids);
+  const makeDeal = () => {
     shuffleInPlace(unseen, rng);
-    // Same deal for every candidate (common random numbers → fairer comparison)
     const dealt = [];
     let off = 0;
     for (let s = 0; s < playerCount; s++) {
@@ -386,6 +451,27 @@ export function searchBid(hand, roundCards, trump, existingBids, playerCount, is
       dealt.push(unseen.slice(off, off + roundCards));
       off += roundCards;
     }
+    return dealt;
+  };
+  let deals;
+  if (myPos > 0 && opts.readBids !== false && hasLearnedHabits(opts.playerModels)) {
+    const pool = [], logWs = [];
+    for (let i = 0; i < samples * 3; i++) {
+      const d = makeDeal();
+      const orig = {};
+      priorIds.forEach((pid, s) => { orig[pid] = d[s]; });
+      pool.push(d);
+      logWs.push(bidFitWeight(orig, priorIds, existingBids, trump, roundCards, opts.playerModels));
+    }
+    deals = resampleByFit(pool, logWs, samples, rng);
+  } else {
+    deals = Array.from({ length: samples }, makeDeal);
+  }
+
+  const total = new Map(candidates.map(b => [b, 0]));
+  for (let k = 0; k < samples; k++) {
+    // Same deal for every candidate (common random numbers → fairer comparison)
+    const dealt = deals[k];
     for (const b of candidates) {
       const bids = new Array(playerCount);
       const sofar = {};
@@ -940,4 +1026,195 @@ function getTrickWinner(trick, trump, leadSuit) {
     }
   }
   return winning;
+}
+
+// ===== PLAY SEARCH (Monte Carlo) =====
+// Same idea as the bid search, for choosing a card: for each card we could
+// play, guess the other players' hands (using only what's visible at the
+// table — cards played, how many each player holds, suits they've shown out
+// of), play the rest of the round out with the normal bot logic, and pick the
+// card that gives the best expected round score.
+
+/** Continue a round from any point. Returns tricks won per player id. */
+function rolloutFrom(hands, order, trick, bids, won, played, trump, roundCards) {
+  const n = order.length;
+  won = { ...won };
+  played = played.slice();
+  trick = trick.slice();
+  let leaderIdx = trick.length ? order.indexOf(trick[0].playerId) : order.indexOf(order[0]);
+  for (let guard = 0; guard < 60; guard++) {
+    if (trick.length === n) {
+      const w = trick[trickWinnerIndex(trick, trump)].playerId;
+      won[w]++;
+      leaderIdx = order.indexOf(w);
+      trick = [];
+    }
+    const pid = order[(leaderIdx + trick.length) % n];
+    const hand = hands[pid];
+    if (!hand || hand.length === 0) break;
+    const ctx = { allBids: bids, allTricksWon: won, playedThisRound: played, playerCount: n, cardsPerPlayer: roundCards };
+    const card = selectAICard(hand, trick, trump, bids[pid], won[pid], null, ctx);
+    let idx = hand.indexOf(card);
+    if (idx < 0) idx = hand.findIndex(c => c.suit === card.suit && c.rank === card.rank);
+    hand.splice(idx, 1);
+    trick.push({ playerId: pid, card });
+    played.push(card);
+  }
+  if (trick.length === n) {
+    const w = trick[trickWinnerIndex(trick, trump)].playerId;
+    won[w]++;
+  }
+  return won;
+}
+
+/**
+ * Deal `unseen` cards to opponents (respecting hand sizes and known voids);
+ * leftovers are the buried pile. Returns null if it couldn't find a valid deal.
+ */
+function sampleDeal(unseen, opps, sizes, voids, rng, ignoreVoids = false) {
+  const cards = shuffleInPlace(unseen.slice(), rng);
+  const room = {}; const out = {};
+  let buriedRoom = cards.length;
+  for (const o of opps) { room[o] = sizes[o]; out[o] = []; buriedRoom -= sizes[o]; }
+  if (buriedRoom < 0) return null;
+  for (const c of cards) {
+    let total = buriedRoom;
+    const ok = [];
+    for (const o of opps) {
+      if (room[o] > 0 && (ignoreVoids || !voids[o]?.[c.suit])) { ok.push(o); total += room[o]; }
+    }
+    if (total === 0) return null;
+    let r = rng() * total;
+    let pick = null;
+    for (const o of ok) { r -= room[o]; if (r < 0) { pick = o; break; } }
+    if (pick === null) { buriedRoom--; continue; }
+    out[pick].push(c); room[pick]--;
+  }
+  for (const o of opps) if (room[o] !== 0) return null;
+  return out;
+}
+
+/** Cards that are interchangeable (same suit, no unseen card ranked between them) */
+function distinctChoices(legal, unseenKeys) {
+  const bySuit = {};
+  for (const c of legal) (bySuit[c.suit] = bySuit[c.suit] || []).push(c);
+  const reps = [];
+  for (const suit in bySuit) {
+    const cs = sortLowToHigh(bySuit[suit]);
+    let prev = null;
+    for (const c of cs) {
+      if (prev) {
+        let gap = false;
+        for (let v = RANK_VALUES[prev.rank] + 1; v < RANK_VALUES[c.rank]; v++) {
+          if (unseenKeys.has(suit + "|" + RANKS[v - 1])) { gap = true; break; }
+        }
+        if (!gap) { prev = c; continue; } // same as previous card for all purposes
+      }
+      reps.push(c); prev = c;
+    }
+  }
+  return reps;
+}
+
+/**
+ * Pick a card using simulation. Falls back to the plain heuristic when the
+ * table info it needs isn't available.
+ * gameContext needs: myId, seatOrder, handSizes, knownVoids (+ the usual fields)
+ */
+export function searchAICard(hand, currentTrick, trump, bid = 0, tricksWon = 0, gameContext = null, opts = {}) {
+  const heuristic = selectAICard(hand, currentTrick, trump, bid, tricksWon, null, gameContext);
+  try {
+    const ctx = gameContext;
+    if (!ctx?.myId || !Array.isArray(ctx.seatOrder) || !ctx.handSizes || !ctx.allBids) return heuristic;
+    if (Object.keys(ctx.allBids).length !== ctx.seatOrder.length) return heuristic;
+
+    const lead = currentTrick[0]?.card.suit;
+    const follow = lead ? hand.filter(c => c.suit === lead) : [];
+    const legal = follow.length ? follow : hand;
+    if (legal.length <= 1) return legal[0] || heuristic;
+
+    const rng = opts.rng || Math.random;
+    const me = ctx.myId, order = ctx.seatOrder, n = order.length;
+    const roundCards = ctx.cardsPerPlayer || hand.length;
+
+    const seen = new Set(hand.map(c => c.suit + "|" + c.rank));
+    const playedKeys = new Set();
+    const played = [];
+    for (const c of [...(ctx.playedThisRound || []), ...currentTrick.map(p => p.card)]) {
+      const k = c.suit + "|" + c.rank;
+      if (!playedKeys.has(k)) { playedKeys.add(k); played.push(c); }
+    }
+    const unseen = [];
+    for (const suit of SUITS) for (const rank of RANKS) {
+      const k = suit + "|" + rank;
+      if (!seen.has(k) && !playedKeys.has(k)) unseen.push({ suit, rank });
+    }
+    const unseenKeys = new Set(unseen.map(c => c.suit + "|" + c.rank));
+
+    const choices = distinctChoices(legal, unseenKeys);
+    if (choices.length <= 1) return choices[0] || heuristic;
+
+    const opps = order.filter(id => id !== me);
+    const sizes = {};
+    for (const o of opps) sizes[o] = ctx.handSizes[o] ?? 0;
+    const voids = ctx.knownVoids || {};
+
+    const remainingPlays = hand.length + opps.reduce((a, o) => a + sizes[o], 0);
+    const budget = opts.budget ?? 20000;
+    const samples = Math.max(12, Math.min(120, Math.floor(budget / (choices.length * remainingPlays))));
+
+    const won0 = {};
+    for (const id of order) won0[id] = ctx.allTricksWon?.[id] || 0;
+
+    const drawDeal = () => {
+      let deal = null;
+      for (let tries = 0; tries < 8 && !deal; tries++) deal = sampleDeal(unseen, opps, sizes, voids, rng);
+      return deal || sampleDeal(unseen, opps, sizes, voids, rng, true);
+    };
+    let deals = [];
+    const playedBy = ctx.playedBy;
+    if (playedBy && opts.readBids !== false && hasLearnedHabits(ctx.playerModels)) {
+      // Original hand = what they've played this round + what we guess they hold
+      const pool = [], logWs = [];
+      for (let i = 0; i < samples * 3; i++) {
+        const d = drawDeal();
+        if (!d) continue;
+        const orig = {};
+        for (const o of opps) orig[o] = [...(playedBy[o] || []), ...d[o]];
+        pool.push(d);
+        logWs.push(bidFitWeight(orig, ctx.bidOrder || order, ctx.allBids, trump, roundCards, ctx.playerModels));
+      }
+      if (pool.length) deals = resampleByFit(pool, logWs, samples, rng);
+    } else {
+      for (let i = 0; i < samples; i++) { const d = drawDeal(); if (d) deals.push(d); }
+    }
+
+    const totals = choices.map(() => 0);
+    let used = 0;
+    for (const deal of deals) {
+      used++;
+      choices.forEach((card, i) => {
+        const hands = {};
+        for (const o of opps) hands[o] = deal[o].slice();
+        hands[me] = hand.filter(c => c !== card);
+        const trick = [...currentTrick, { playerId: me, card }];
+        const won = rolloutFrom(hands, order, trick, ctx.allBids, won0, [...played, card], trump, roundCards);
+        const t = won[me];
+        totals[i] += t === bid ? 10 + t : t;
+      });
+    }
+    if (used === 0) return heuristic;
+
+    // Prefer the heuristic's card on (near) ties — it's a sensible default
+    let best = 0, bestScore = -Infinity;
+    choices.forEach((card, i) => {
+      const same = card.suit === heuristic.suit && distinctChoices([card, heuristic], unseenKeys).length === 1;
+      const sc = totals[i] / used + (same ? 0.05 : 0);
+      if (sc > bestScore) { bestScore = sc; best = i; }
+    });
+    return choices[best];
+  } catch (err) {
+    console.error("searchAICard failed, using heuristic:", err?.message);
+    return heuristic;
+  }
 }

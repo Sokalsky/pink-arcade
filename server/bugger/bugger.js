@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { dealCards, getTrump } from "./gameLogic.js";
-import { calculateAIBid, selectAICard } from "./aiLogic.js";
+import { calculateAIBid, selectAICard, searchAICard } from "./aiLogic.js";
 import { initDatabase } from "./db.js";
 import {
   logGameStart, logGameEnd,
@@ -142,6 +142,15 @@ function handleCardPlay(roomCode, room, playerId, card) {
   // Remove the played card (use splice for single removal — avoids issues if filter misses)
   playerHand.splice(cardIndex, 1);
   room.hands[playerId] = playerHand;
+
+  // Public info for the bots: a player who doesn't follow suit is out of it
+  if (leadSuit && card.suit !== leadSuit) {
+    if (!room.knownVoids) room.knownVoids = {};
+    (room.knownVoids[playerId] = room.knownVoids[playerId] || {})[leadSuit] = true;
+  }
+
+  if (!room.playedBy) room.playedBy = {};
+  (room.playedBy[playerId] = room.playedBy[playerId] || []).push(card);
 
   room.currentTrick.push({ playerId, card });
   if (!room.playedCardsThisRound) room.playedCardsThisRound = [];
@@ -320,6 +329,8 @@ function dealNextRound(roomCode) {
   r.currentBidIndex = 0;
   r.trickNumber = 0;
   r.playedCardsThisRound = [];
+  r.knownVoids = {};
+  r.playedBy = {};
 
   (async () => {
     try {
@@ -390,7 +401,7 @@ function processAIBid(roomCode, room) {
 
   // Use cached learning data if available (loaded at round start)
   const learningData = room.learningCache?.[`bid_${currentBidderId}`] || null;
-  const bid = calculateAIBid(hand, roundCards, trump, room.bids, room.players.length, isLastBidder, learningData);
+  const bid = calculateAIBid(hand, roundCards, trump, room.bids, room.players.length, isLastBidder, learningData, { playerModels: room.playerModels });
 
   const capturedRoundIndex = room.roundIndex;
 
@@ -451,9 +462,18 @@ function processAIPlay(roomCode, room) {
     playedThisRound: room.playedCardsThisRound || [],
     playerCount: room.players.length,
     cardsPerPlayer: room.roundSequence[room.roundIndex],
+    // For the play search: seating, how many cards each player holds, and
+    // suits players have shown out of. All of this is visible at the table.
+    myId: currentPlayerId,
+    seatOrder: room.playOrder,
+    handSizes: Object.fromEntries(room.players.map(p => [p.id, room.hands[p.id]?.length || 0])),
+    knownVoids: room.knownVoids || {},
+    playedBy: room.playedBy || {},
+    bidOrder: room.biddingOrder,
+    playerModels: room.playerModels || null,
   };
 
-  const card = selectAICard(hand, room.currentTrick, trump, aiBid, aiTricksWon, null, gameContext);
+  const card = searchAICard(hand, room.currentTrick, trump, aiBid, aiTricksWon, gameContext);
   if (!card) return;
 
   // Capture round index to reject stale timeouts that survive across round transitions
@@ -831,6 +851,8 @@ function registerSocketHandlers() {
     room.currentBidIndex = 0;
     room.trickNumber = 0;
     room.playedCardsThisRound = [];
+    room.knownVoids = {};
+    room.playedBy = {};
     room.gameHistory = [];
 
     // ===== DATABASE: Log game + round start =====
