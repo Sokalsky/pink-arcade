@@ -647,9 +647,6 @@ body {
   transform: translateY(-14px) scale(1.03);
 }
 
-.hcard-dim {
-  filter: brightness(0.65);
-}
 
 /* ============================================================
    BOTTOM HUD
@@ -949,21 +946,23 @@ body.theme-dark {
    ============================================================ */
 .ecard {
   width: var(--ec-w, 92px); height: var(--ec-h, 132px);
-  border-radius: 10px; background: #fffdf5;
-  border: 1.5px solid #cfc4b0;
-  box-shadow: 0 3px 8px rgba(0,0,0,.35);
+  border-radius: 9px;
+  background: linear-gradient(180deg, #ffffff 0%, #f6f6f8 100%);
+  border: 1px solid rgba(20, 22, 30, .16);
+  box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 4px 12px rgba(0,0,0,.22);
   position: relative; user-select: none; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   font-family: 'DM Sans', system-ui, sans-serif;
 }
 .ecard .corner {
-  position: absolute; top: 5px; left: 7px; line-height: .95;
-  font-weight: 800; font-size: 1.5rem; text-align: center;
+  position: absolute; top: 6px; left: 7px; line-height: 1;
+  font-weight: 800; font-size: 1.35rem; text-align: center;
+  letter-spacing: -0.04em;
 }
-.ecard .corner small { display: block; font-size: 1.25rem; }
-.ecard .pip { font-size: 2.6rem; margin-top: 14px; }
-.ecard.red { color: #e03131; }
-.ecard.black { color: #343a40; }
+.ecard .corner small { display: block; font-size: 1.05rem; margin-top: 2px; letter-spacing: 0; }
+.ecard .pip { font-size: 2.5rem; line-height: 1; margin-top: 12px; transition: opacity .12s ease; }
+.ecard.red { color: #d42a3a; }
+.ecard.black { color: #1e2128; }
 .ecard.back {
   background:
     repeating-linear-gradient(45deg, rgba(255,255,255,.16) 0 7px, transparent 7px 14px),
@@ -986,7 +985,11 @@ body.theme-dark {
 .hcard-live { cursor: pointer; }
 .hcard-live:hover { transform: translateY(-24px); }
 .hcard-live:hover .ecard { box-shadow: 0 12px 24px rgba(0,0,0,.4); }
-.hcard-dim .ecard { filter: saturate(.5) brightness(.85); }
+.hcard-dim .ecard { filter: brightness(.6) saturate(.7); }
+/* In the overlapped fan only the left strip of each card shows, so the big
+   centre pip would be sliced in half. Show just the corner index there and
+   reveal the full face on the end card and on hover. */
+.hslot:not(:last-child):not(:hover) .ecard .pip { opacity: 0; }
 
 /* opponent back fans */
 .opp-cards-top { gap: 0; }
@@ -999,7 +1002,8 @@ body.theme-dark {
   background: rgba(0,0,0,.35); border-radius: 999px; padding: 2px 8px;
   margin-left: 26px; text-shadow: none;
 }
-.opp-cards-left .opp-count, .opp-cards-right .opp-count { transform: rotate(-90deg); }
+.opp-cards-left .opp-count { transform: rotate(-90deg); }
+.opp-cards-right .opp-count { transform: rotate(90deg); }
 
 /* nameplates: Euchre-style text-on-felt pills */
 .opp-plate {

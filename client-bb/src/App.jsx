@@ -524,14 +524,25 @@ export default function App() {
                 const n = visible.length;
                 const spread = Math.min(5, 56 / Math.max(n, 1));
                 const arc = Math.min(4, 40 / Math.max(n, 1));
+                // Lead suit of the trick in progress (a finished trick still on
+                // screen has every player's card in it, so it doesn't count).
+                const nPlayers = room?.players?.length || 4;
+                const trickOpen = playedCards.length > 0 && playedCards.length < nPlayers;
+                const leadSuit = trickOpen ? playedCards[0].card.suit : null;
+                const mustFollow = leadSuit && visible.some((c) => c.suit === leadSuit);
+                const myTurnToPlay = phase === "play" && canPlay;
                 return visible.map((card, i) => {
                   const t = i - (n - 1) / 2;
-                  const playable = phase === "play" && canPlay;
+                  const legal = !mustFollow || card.suit === leadSuit;
+                  const playable = myTurnToPlay && legal;
+                  // Only grey out cards you can't legally play on your turn;
+                  // the rest of the time the hand stays at full brightness.
+                  const state = playable ? "hcard-live" : myTurnToPlay ? "hcard-dim" : "";
                   return (
                     <div key={`${card.rank}-${card.suit}`}
                       className="hslot"
                       style={{ transform: `rotate(${t * spread}deg) translateY(${t * t * arc}px)` }}>
-                      <div className={`hcard ${playable ? "hcard-live" : "hcard-dim"}`}
+                      <div className={`hcard ${state}`}
                         onClick={() => playable && playCard(card)}>
                         <Card card={card} />
                       </div>
