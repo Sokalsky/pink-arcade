@@ -100,7 +100,7 @@ async function simulateOneGame(gameNum, players) {
     for (let bi = 0; bi < players.length; bi++) {
       const bidderId = biddingOrder[bi];
       const isLast = bi === players.length - 1;
-      const bid = calculateAIBid(hands[bidderId], cardsPerPlayer, trump, bids, players.length, isLast, null);
+      const bid = calculateAIBid(hands[bidderId], cardsPerPlayer, trump, bids, players.length, isLast, null, { budget: 6000 });
       bids[bidderId] = bid;
       await logBid(roundId, gameId, bidderId, bid, bi + 1, hands[bidderId], cardsPerPlayer, trump, true);
     }

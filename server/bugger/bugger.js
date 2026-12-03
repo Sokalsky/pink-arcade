@@ -361,6 +361,11 @@ function loadRoundLearningCache(roomCode, room) {
   const roundCards = room.roundSequence[room.roundIndex];
   const trump = getTrump(room.trumpIndex % 5);
 
+  // Drop last round's entries first: the first AI bidder's bid is computed
+  // right away, before these queries return, and was otherwise picking up the
+  // previous round's estimate (different hand, different card count).
+  room.learningCache = {};
+
   // Load bid estimates for each AI player
   const aiPlayers = room.players.filter(p => p.isAI);
   for (const ai of aiPlayers) {

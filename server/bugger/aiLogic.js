@@ -13,7 +13,7 @@ const RANK_VALUES = { A: 13, K: 12, Q: 11, J: 10, "10": 9, "9": 8, "8": 7, "7": 
  * @param {boolean} isLastBidder - Whether this AI is the last to bid (dealer)
  * @returns {number} The bid amount
  */
-export function calculateAIBid(hand, roundCards, trump, existingBids, playerCount, isLastBidder = false, learningData = null) {
+export function heuristicBid(hand, roundCards, trump, existingBids, playerCount, isLastBidder = false, learningData = null) {
   let highCardCount = 0;
   let trumpCount = 0;
   let totalValue = 0;
@@ -262,15 +262,6 @@ export function calculateAIBid(hand, roundCards, trump, existingBids, playerCoun
   // or when the outcome is near-certain in small rounds
   const skipRandomness = roundCards === 1 || (roundCards <= 3 && estimatedTricks / Math.max(roundCards, 1) > 0.85);
 
-  if (!skipRandomness) {
-    const r = Math.random();
-    let randomAdjust;
-    if (r < 0.6) randomAdjust = 0;       // 60% — stay at estimate
-    else if (r < 0.9) randomAdjust = -1;  // 30% — underbid by 1 (safer)
-    else randomAdjust = 1;                // 10% — overbid by 1 (aggressive)
-    finalBid = Math.max(0, Math.min(roundCards, estimatedTricks + randomAdjust));
-  }
-
   // ONLY the last bidder is restricted from making total = roundCards
   if (isLastBidder) {
     if (bidsSoFar + finalBid === roundCards) {
@@ -296,6 +287,146 @@ export function calculateAIBid(hand, roundCards, trump, existingBids, playerCoun
   return Math.max(0, Math.min(roundCards, finalBid));
 }
 
+// ===== BID SEARCH (Monte Carlo) =====
+// The hand-written estimate above is a rough guess and in simulation it misses
+// a lot (bots fall short of their bid far more often than they overshoot).
+// Instead of hand-tuning more weights, test candidate bids directly: deal the
+// unseen cards to the other seats at random, let everyone bid and play the
+// round out with the normal bot logic, and count how often each candidate bid
+// is hit exactly. Pick the bid with the best expected round score.
+
+const SUITS = ["Hearts", "Diamonds", "Clubs", "Spades"];
+const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+
+function shuffleInPlace(a, rng) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+function trickWinnerIndex(trick, trump) {
+  let w = 0;
+  for (let i = 1; i < trick.length; i++) {
+    const c = trick[i].card, wc = trick[w].card;
+    if (c.suit === wc.suit && RANK_VALUES[c.rank] > RANK_VALUES[wc.rank]) w = i;
+    else if (c.suit === trump && wc.suit !== trump) w = i;
+  }
+  return w;
+}
+
+/**
+ * Play one round out. seats are in bidding order (seat 0 leads trick 1).
+ * Returns tricks won per seat.
+ */
+function playOutRound(hands, bids, trump, roundCards) {
+  const n = hands.length;
+  const ids = hands.map((_, i) => "s" + i);
+  const allBids = {}; ids.forEach((id, i) => { allBids[id] = bids[i]; });
+  const won = {}; ids.forEach(id => { won[id] = 0; });
+  const played = [];
+  let leader = 0;
+  for (let t = 0; t < roundCards; t++) {
+    const trick = [];
+    for (let k = 0; k < n; k++) {
+      const s = (leader + k) % n;
+      const hand = hands[s];
+      const ctx = { allBids, allTricksWon: won, playedThisRound: played, playerCount: n, cardsPerPlayer: roundCards };
+      let card = selectAICard(hand, trick, trump, bids[s], won[ids[s]], null, ctx);
+      let idx = hand.indexOf(card);
+      if (idx < 0) idx = hand.findIndex(c => c.suit === card.suit && c.rank === card.rank);
+      hand.splice(idx, 1);
+      trick.push({ playerId: ids[s], card });
+      played.push(card);
+    }
+    leader = (leader + trickWinnerIndex(trick, trump)) % n;
+    won[ids[leader]]++;
+  }
+  return ids.map(id => won[id]);
+}
+
+/**
+ * @param {Object} opts { budget: approx. card plays to simulate, rng }
+ */
+export function searchBid(hand, roundCards, trump, existingBids, playerCount, isLastBidder, centerBid, opts = {}) {
+  const rng = opts.rng || Math.random;
+  const myPos = Object.keys(existingBids).length;
+  const priorBids = Object.values(existingBids);
+  const bidsSoFar = priorBids.reduce((a, b) => a + b, 0);
+
+  // Candidate bids: a window around the heuristic estimate, minus the hook bid
+  const lo = Math.max(0, centerBid - 2), hi = Math.min(roundCards, centerBid + 2);
+  const candidates = [];
+  for (let b = lo; b <= hi; b++) {
+    if (isLastBidder && bidsSoFar + b === roundCards) continue;
+    candidates.push(b);
+  }
+  if (candidates.length <= 1) return candidates[0] ?? centerBid;
+
+  const mine = new Set(hand.map(c => c.suit + "|" + c.rank));
+  const unseen = [];
+  for (const suit of SUITS) for (const rank of RANKS) {
+    if (!mine.has(suit + "|" + rank)) unseen.push({ suit, rank });
+  }
+
+  // ~20k simulated card plays ≈ 100ms for a 13-card hand, ~15ms for 3 cards
+  const budget = opts.budget ?? 20000;
+  const perRollout = roundCards * playerCount;
+  const samples = Math.max(16, Math.min(200, Math.floor(budget / (candidates.length * perRollout))));
+
+  const total = new Map(candidates.map(b => [b, 0]));
+  for (let k = 0; k < samples; k++) {
+    shuffleInPlace(unseen, rng);
+    // Same deal for every candidate (common random numbers → fairer comparison)
+    const dealt = [];
+    let off = 0;
+    for (let s = 0; s < playerCount; s++) {
+      if (s === myPos) { dealt.push(hand); continue; }
+      dealt.push(unseen.slice(off, off + roundCards));
+      off += roundCards;
+    }
+    for (const b of candidates) {
+      const bids = new Array(playerCount);
+      const sofar = {};
+      let sum = 0;
+      for (let s = 0; s < playerCount; s++) {
+        let bid;
+        if (s < myPos) bid = priorBids[s];
+        else if (s === myPos) bid = b;
+        else bid = heuristicBid(dealt[s], roundCards, trump, sofar, playerCount, s === playerCount - 1, null);
+        bids[s] = bid; sofar["s" + s] = bid; sum += bid;
+      }
+      const tricks = playOutRound(dealt.map(h => h.slice()), bids, trump, roundCards);
+      const t = tricks[myPos];
+      total.set(b, total.get(b) + (t === b ? 10 + t : t));
+    }
+  }
+
+  let best = candidates[0], bestScore = -Infinity;
+  for (const b of candidates) {
+    // tiny tie-break toward the heuristic bid
+    const sc = total.get(b) / samples - Math.abs(b - centerBid) * 1e-6;
+    if (sc > bestScore) { bestScore = sc; best = b; }
+  }
+  return best;
+}
+
+/**
+ * Bid for an AI player: heuristic estimate, then refined by simulation.
+ * Pass opts.search = false to get the plain heuristic (fast).
+ */
+export function calculateAIBid(hand, roundCards, trump, existingBids, playerCount, isLastBidder = false, learningData = null, opts = {}) {
+  const base = heuristicBid(hand, roundCards, trump, existingBids, playerCount, isLastBidder, learningData);
+  if (opts.search === false) return base;
+  try {
+    return searchBid(hand, roundCards, trump, existingBids, playerCount, isLastBidder, base, opts);
+  } catch (err) {
+    console.error("searchBid failed, using heuristic bid:", err?.message);
+    return base;
+  }
+}
+
 /**
  * Select a card for the AI to play — with full strategic awareness.
  *
@@ -317,7 +448,9 @@ export function selectAICard(hand, currentTrick, trump, bid = 0, tricksWon = 0, 
 
   // ===== CARD TRACKING: figure out what's still out =====
   const played = gameContext?.playedThisRound || [];
-  const cardTracker = buildCardTracker(hand, played, currentTrick, trump);
+  const cardTracker = buildCardTracker(hand, played, currentTrick, trump, {
+    playerCount: gameContext?.playerCount, cardsPerPlayer: gameContext?.cardsPerPlayer,
+  });
 
   // ===== OPPONENT AWARENESS =====
   const opponents = analyzeOpponents(gameContext, tricksWon, bid);
@@ -374,7 +507,7 @@ export function selectAICard(hand, currentTrick, trump, bid = 0, tricksWon = 0, 
 /**
  * Build a tracker of which cards have been played and what's still out.
  */
-function buildCardTracker(hand, playedThisRound, currentTrick, trump) {
+function buildCardTracker(hand, playedThisRound, currentTrick, trump, opts = {}) {
   const allPlayed = [...playedThisRound, ...currentTrick.map(p => p.card)];
   const playedSet = new Set(allPlayed.map(c => `${c.suit}|${c.rank}`));
   const handSet = new Set(hand.map(c => `${c.suit}|${c.rank}`));
@@ -394,8 +527,27 @@ function buildCardTracker(hand, playedThisRound, currentTrick, trump) {
     }
   }
 
+  const ALL_RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+  const playedCount = playedSet.size;
+  const playerCount = opts.playerCount || 4;
+  const cardsPerPlayer = opts.cardsPerPlayer || hand.length;
+
   return {
     playedSet,
+    // Cards we can't see: not in our hand and not played yet (opponents' hands + buried pile)
+    unseenCount: () => 52 - playedCount - hand.length,
+    // Cards still sitting in opponents' hands
+    oppCardCount: () => Math.max(0, playerCount * cardsPerPlayer - playedCount - hand.length),
+    // How many unseen cards of this suit outrank `card`
+    higherOutCount: (card) => {
+      let n = 0;
+      for (const r of ALL_RANKS) {
+        if (RANK_VALUES[r] <= RANK_VALUES[card.rank]) continue;
+        const key = `${card.suit}|${r}`;
+        if (!playedSet.has(key) && !handSet.has(key)) n++;
+      }
+      return n;
+    },
     stillOut, // { Hearts: ["A", "K"], ... } — high cards still out per suit
     isHighestInSuit: (card) => {
       // Is this card the highest remaining in its suit?
@@ -528,6 +680,28 @@ function safestDiscard(cards, currentTrick, trump, cardTracker) {
 }
 
 /**
+ * Rough chance that leading `card` wins the trick: every higher card of its
+ * suit still out would have to be in the buried pile rather than an
+ * opponent's hand. (Ignores ruffs, which only make losing more likely.)
+ */
+function leadWinChance(card, cardTracker) {
+  const unseen = cardTracker.unseenCount();
+  if (unseen <= 0) return 1;
+  const inOppHands = Math.min(1, cardTracker.oppCardCount() / unseen);
+  const higherOut = cardTracker.higherOutCount(card);
+  return Math.pow(1 - inOppHands, higherOut);
+}
+
+function safestLead(hand, trump, cardTracker) {
+  const byDanger = [...hand].sort((a, b) =>
+    cardTracker.dangerScore(b, trump) - cardTracker.dangerScore(a, trump));
+  const safe = byDanger.find(c => leadWinChance(c, cardTracker) < 0.12);
+  if (safe) return safe;
+  return [...hand].sort((a, b) => leadWinChance(a, cardTracker) - leadWinChance(b, cardTracker)
+    || RANK_VALUES[a.rank] - RANK_VALUES[b.rank])[0];
+}
+
+/**
  * Find a low card to lead that will "flush out" a higher card,
  * setting up our high-but-not-highest card as a future guaranteed winner.
  * E.g. we have K♥ and 5♥, Ace of Hearts is still out → lead 5♥ to draw the Ace.
@@ -567,10 +741,12 @@ function selectLead(hand, trump, wantToWin, metBid, isUrgent, canBeSelective, ca
   const nonTrumpCards = hand.filter(c => c.suit !== trump || trump === "No Trump");
 
   if (metBid) {
-    // === DEFENSIVE: dump the most dangerous card we're holding ===
-    // Lead the card most likely to win future tricks — get rid of it now
-    // when we're leading (so it might lose to someone else's higher card)
-    return safestDiscard(hand, null, trump, cardTracker);
+    // === DEFENSIVE: we don't want this trick ===
+    // Leading our most dangerous card (an Ace, top trump) just wins the trick.
+    // Instead, unload the most dangerous card that will still probably LOSE —
+    // one with enough higher cards out against it — and fall back to the card
+    // least likely to win.
+    return safestLead(hand, trump, cardTracker);
   }
 
   if (!wantToWin) {
