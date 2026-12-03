@@ -9,7 +9,7 @@ import {
   ensurePlayer,
   getOverallStats, getPlayerStats, getCardStats, getGameHistory, getBidAnalysis,
 } from "./dataCollector.js";
-import { getBidLearningData, getPlayLearningData } from "./aiLearning.js";
+import { getBidLearningData, getPlayLearningData, getBidHabit } from "./aiLearning.js";
 import { saveGameState, loadAllGameStates, deleteGameState, listActiveGames } from "./gameState.js";
 
 // REST routes attach to this router; the hub mounts it.
@@ -371,6 +371,13 @@ function loadRoundLearningCache(roomCode, room) {
   // Fire-and-forget: load learning data into room.learningCache for AI to use
   const roundCards = room.roundSequence[room.roundIndex];
   const trump = getTrump(room.trumpIndex % 5);
+
+  // Each human's bidding habits, so bots can read their bids. Refreshed every
+  // round, so it picks up the rounds they just played.
+  if (!room.playerModels) room.playerModels = {};
+  for (const p of room.players.filter(p => !p.isAI)) {
+    getBidHabit(p.id).then(h => { if (h) room.playerModels[p.id] = h; }).catch(() => {});
+  }
 
   // Drop last round's entries first: the first AI bidder's bid is computed
   // right away, before these queries return, and was otherwise picking up the

@@ -335,3 +335,67 @@ export async function getBidLearningData(hand, cardsPerPlayer, trump) {
     return null;
   }
 }
+
+// ===== PER-PLAYER BIDDING HABITS =====
+// For each person: how their bids compare to what the standard estimate would
+// bid with the same hand. `bias` > 0 means they bid higher than the estimate,
+// `sd` is how consistent they are. Bots use this to read that person's bids
+// (see bidFitWeight in aiLogic.js). Learned from their most recent rounds, so
+// it keeps updating the more they play.
+
+import { heuristicBid, DEFAULT_HABIT } from "./aiLogic.js";
+
+const HABIT_ROUNDS = 150;   // most recent rounds to learn from
+const HABIT_PRIOR = 8;      // pull toward the default until we've seen enough
+
+export async function getBidHabit(playerId) {
+  try {
+    const mine = await query(
+      `SELECT round_id, bid, bid_position, hand_dealt, cards_per_player, trump_suit
+       FROM round_results
+       WHERE player_id = $1 AND is_ai = false
+       ORDER BY id DESC
+       LIMIT ${HABIT_ROUNDS}`,
+      [playerId]
+    );
+    const rows = mine?.rows || [];
+    if (rows.length === 0) return { ...DEFAULT_HABIT, rounds: 0 };
+
+    // Bids made before theirs in the same round (they affect the estimate)
+    const ids = [...new Set(rows.map(r => r.round_id))];
+    const placeholders = ids.map((_, i) => `$${i + 1}`).join(", ");
+    const all = await query(
+      `SELECT round_id, player_id, bid, bid_position FROM round_results WHERE round_id IN (${placeholders})`,
+      ids
+    );
+    const byRound = {};
+    for (const r of all?.rows || []) (byRound[r.round_id] = byRound[r.round_id] || []).push(r);
+
+    const diffs = [];
+    for (const r of rows) {
+      let hand = r.hand_dealt;
+      if (typeof hand === "string") { try { hand = JSON.parse(hand); } catch { hand = null; } }
+      if (!Array.isArray(hand) || hand.length === 0) continue;
+      const others = (byRound[r.round_id] || []).sort((a, b) => a.bid_position - b.bid_position);
+      const playerCount = Math.max(others.length, 3);
+      const before = {};
+      for (const o of others) if (o.bid_position < r.bid_position) before[o.player_id] = o.bid;
+      const isLast = r.bid_position === playerCount;
+      const est = heuristicBid(hand, r.cards_per_player, r.trump_suit, before, playerCount, isLast, null);
+      diffs.push(r.bid - est);
+    }
+    const n = diffs.length;
+    if (n === 0) return { ...DEFAULT_HABIT, rounds: 0 };
+    const mean = diffs.reduce((a, b) => a + b, 0) / n;
+    const variance = diffs.reduce((a, d) => a + (d - mean) ** 2, 0) / n;
+
+    // Shrink toward the default while there are only a few rounds to go on
+    const bias = (mean * n + DEFAULT_HABIT.bias * HABIT_PRIOR) / (n + HABIT_PRIOR);
+    const sd = Math.sqrt((variance * n + DEFAULT_HABIT.sd ** 2 * HABIT_PRIOR) / (n + HABIT_PRIOR));
+    // Floor of 1: in testing, trusting a habit too tightly made bots worse
+    return { bias, sd: Math.max(1.0, sd), rounds: n };
+  } catch (err) {
+    console.error("❌ getBidHabit error:", err.message);
+    return null;
+  }
+}
