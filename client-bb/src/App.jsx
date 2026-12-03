@@ -560,6 +560,7 @@ export default function App() {
           isMyTurn={isMyTurn} bidding={bidding}
           myBid={myBid} setMyBid={setMyBid}
           submitBid={submitBid} roundData={roundData}
+          bids={bids} playerCount={room?.players?.length || 0}
         />
 
         {showRoundSummary && (

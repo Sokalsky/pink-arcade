@@ -1075,3 +1075,17 @@ body.theme-dark {
   height: 52px; border-radius: 999px !important; font-weight: 900 !important;
   box-shadow: 0 5px 14px rgba(0,0,0,.35);
 }
+
+/* "can't bid N" hint for the last bidder */
+.bid-ctrl { position: relative; }
+.bid-hook {
+  position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%);
+  white-space: nowrap; pointer-events: none;
+  font-family: var(--font-body); font-size: .85rem; font-weight: 600; text-shadow: none;
+  color: #fff; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.18);
+  padding: 5px 12px; border-radius: 999px;
+}
+.bid-hook b { font-weight: 900; }
+.bid-hook-hit { background: #c92a3a; border-color: #ff8a95; }
+.bid-ctrl .bid-num-blocked { color: #ff6b78; text-decoration: line-through; text-decoration-thickness: 3px; }
+.bid-ctrl .bid-submit:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.6); }
