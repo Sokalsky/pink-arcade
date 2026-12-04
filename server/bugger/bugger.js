@@ -1,6 +1,20 @@
 import { Router } from "express";
 import { dealCards, getTrump } from "./gameLogic.js";
 import { calculateAIBid, selectAICard, searchAICard } from "./aiLogic.js";
+import { loadModel, chooseCardWithModel } from "./nn/model.js";
+
+// Card-play model trained by self-play (scripts/bb-selfplay). If the file is
+// missing or BB_PLAY_MODEL=off, bots use the simulation search instead.
+let playModel = null;
+if (process.env.BB_PLAY_MODEL !== "off") {
+  try {
+    playModel = loadModel();
+    if (playModel) console.log(`🧠 Bugger Bridge play model loaded (${playModel.version})`);
+  } catch (err) {
+    console.error("Bugger Bridge play model failed to load, using search:", err.message);
+    playModel = null;
+  }
+}
 import { initDatabase } from "./db.js";
 import {
   logGameStart, logGameEnd,
@@ -473,7 +487,15 @@ function processAIPlay(roomCode, room) {
     playerModels: room.playerModels || null,
   };
 
-  const card = searchAICard(hand, room.currentTrick, trump, aiBid, aiTricksWon, gameContext);
+  // Model first (4-player tables); anything unexpected falls back to the search
+  let card = null;
+  try {
+    card = chooseCardWithModel(playModel, hand, room.currentTrick, trump, gameContext);
+  } catch (err) {
+    console.error("play model error, using search:", err.message);
+    card = null;
+  }
+  if (!card) card = searchAICard(hand, room.currentTrick, trump, aiBid, aiTricksWon, gameContext);
   if (!card) return;
 
   // Capture round index to reject stale timeouts that survive across round transitions

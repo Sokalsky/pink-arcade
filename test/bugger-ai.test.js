@@ -76,3 +76,51 @@ test('simulated card choice is always a legal card from the hand', () => {
     assert.strictEqual(Object.values(won).reduce((a, b) => a + b, 0), cards);
   }
 });
+
+test('play model loads and always picks a legal card', async () => {
+  const { loadModel, chooseCardWithModel } = await import('../server/bugger/nn/model.js');
+  const model = loadModel();
+  assert.ok(model, 'server/bugger/nn/bb-play-model.json should load');
+  const players = ['a', 'b', 'c', 'd'].map(id => ({ id }));
+  const order = players.map(p => p.id);
+  for (let g = 0; g < 10; g++) {
+    const cards = 2 + g;
+    const trump = getTrump(g % 5);
+    const { hands } = dealCards(players, cards);
+    const bids = { a: 1, b: 0, c: 2, d: 1 };
+    const won = { a: 0, b: 0, c: 0, d: 0 };
+    const played = [], voids = {};
+    let leader = 0;
+    for (let t = 0; t < cards; t++) {
+      const trick = [];
+      for (let k = 0; k < 4; k++) {
+        const id = order[(leader + k) % 4];
+        const hand = hands[id];
+        const ctx = { allBids: bids, allTricksWon: won, playedThisRound: [...played, ...trick.map(p => p.card)],
+          cardsPerPlayer: cards, myId: id, seatOrder: order, knownVoids: voids,
+          handSizes: Object.fromEntries(order.map(o => [o, hands[o].length])) };
+        const card = chooseCardWithModel(model, hand, trick, trump, ctx);
+        assert.ok(card && hand.includes(card), 'card must come from the hand');
+        const lead = trick[0]?.card.suit;
+        if (lead && card.suit !== lead) {
+          assert.ok(!hand.some(c => c.suit === lead), 'must follow suit when able');
+          (voids[id] = voids[id] || {})[lead] = true;
+        }
+        hand.splice(hand.indexOf(card), 1);
+        trick.push({ playerId: id, card });
+      }
+      played.push(...trick.map(p => p.card));
+      const w = winner(trick, trump);
+      won[w]++;
+      leader = order.indexOf(w);
+    }
+  }
+});
+
+test('play model steps aside for 3-player tables', async () => {
+  const { loadModel, chooseCardWithModel } = await import('../server/bugger/nn/model.js');
+  const model = loadModel();
+  const hand = [{ suit: 'Hearts', rank: '2' }, { suit: 'Spades', rank: 'A' }];
+  const ctx = { allBids: { a: 1, b: 0, c: 1 }, allTricksWon: {}, myId: 'a', seatOrder: ['a', 'b', 'c'], handSizes: { a: 2, b: 2, c: 2 } };
+  assert.strictEqual(chooseCardWithModel(model, hand, [], 'Spades', ctx), null);
+});
