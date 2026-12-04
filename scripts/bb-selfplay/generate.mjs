@@ -13,7 +13,7 @@
 import { mkdirSync, openSync, writeSync, closeSync } from "fs";
 import { join } from "path";
 import { playGame, makeRng } from "./engine.mjs";
-import { policyFromSpec, ruleBid } from "./policies.mjs";
+import { policyFromSpec, ruleBid, searchBid } from "./policies.mjs";
 import { encodeSituation, NUM_FEATURES } from "../../server/bugger/nn/features.js";
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) => {
@@ -27,13 +27,15 @@ const keep = +(args.keep || 0.08);       // fraction of decisions to record
 const eps = +(args.eps || 0.1);          // random-move rate, for variety
 const bidNoise = +(args.bidnoise || 0.3);
 const specs = (args.policy || "rules").split(",");
+// --bid search: bid like the live bots (simulation), with a smaller budget for speed
+const bidFor = () => (args.bid === "search" ? searchBid(+(args.bidbudget || 2000)) : ruleBid(bidNoise));
 
 mkdirSync(out, { recursive: true });
 const rng = makeRng(seed);
 // dealCards uses Math.random; seed it too so a run can be reproduced
 Math.random = makeRng(seed * 7919 + 17);
 
-const policies = [0, 1, 2, 3].map(i => policyFromSpec(specs[i % specs.length], { eps, bid: ruleBid(bidNoise), name: "p" + i }));
+const policies = [0, 1, 2, 3].map(i => policyFromSpec(specs[i % specs.length], { eps, bid: bidFor(), name: "p" + i }));
 
 const fx = openSync(join(out, `X_${seed}.i8`), "w");
 const fy = openSync(join(out, `y_${seed}.u8`), "w");

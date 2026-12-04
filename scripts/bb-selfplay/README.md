@@ -11,9 +11,9 @@ finished model file, `server/bugger/nn/bb-play-model.json`.
    decision along with how the round turned out:
 
    ```
-   node scripts/bb-selfplay/generate.mjs --games 7000 --keep 0.3 \
+   node scripts/bb-selfplay/generate.mjs --games 2500 --keep 0.3 --bid search --bidbudget 2000 \
      --policy model:server/bugger/nn/bb-play-model.json,model:server/bugger/nn/bb-play-model.json,model:server/bugger/nn/bb-play-model.json,rules \
-     --out data/gen3 --seed 51
+     --out data/gen4 --seed 71
    ```
 
    Run a few copies with different `--seed`s in parallel (one per CPU core).
@@ -23,9 +23,9 @@ finished model file, `server/bugger/nn/bb-play-model.json`.
    plus the previous round's:
 
    ```
-   python3 scripts/bb-selfplay/train.py --data data/gen3 --data data/gen2 \
+   python3 scripts/bb-selfplay/train.py --data data/gen4 --data data/gen4 --data data/gen3 \
      --init server/bugger/nn/bb-play-model.json --lr 5e-4 --epochs 5 \
-     --out data/model_g3.json --version gen3
+     --out data/model_g4.json --version gen4
    ```
 
    Needs only NumPy.
@@ -33,12 +33,12 @@ finished model file, `server/bugger/nn/bb-play-model.json`.
 3. **Test** it against the current model before replacing it:
 
    ```
-   node scripts/bb-selfplay/evaluate.mjs --a model:data/model_g3.json \
-     --b model:server/bugger/nn/bb-play-model.json --games 1500
+   node scripts/bb-selfplay/evaluate.mjs --a model:data/model_g4.json \
+     --b model:server/bugger/nn/bb-play-model.json --bid search --bidbudget 4000 --games 500
    ```
 
-   Only copy it over `server/bugger/nn/bb-play-model.json` if it wins
-   clearly. To check it against the simulation bot exactly as the server
+   Run two copies with different `--seed`s (~20 min each). Only copy it over
+   `server/bugger/nn/bb-play-model.json` if it wins clearly. To check it against the simulation bot exactly as the server
    runs it (slow): `--b live --bid search --bidbudget 20000 --budget 20000`.
 
 `data/` is git-ignored; the generated files are large.
@@ -50,12 +50,13 @@ finished model file, `server/bugger/nn/bb-play-model.json`.
 | gen0 | 80k games of the rule-based bots | beat rule bots: won 39% vs 11% of games |
 | gen1 | + 16k games of gen0 | beat gen0: 28% vs 22% |
 | gen2 | + 14k games of gen1 | beat gen1: 28% vs 22%; vs the simulation bot as the server runs it: tie (63.5% vs 62.9% bids hit, 200 games), at well under 1ms per move instead of ~130ms |
+| gen3 | + 5k games of gen2 using the live (simulation) bidding | beat gen2 with live bidding: won 26.3% vs 23.7% of games, 63.6% vs 62.7% bids hit (1,000 games) |
 
-## Next idea
+## Notes
 
-The practice games so far use the simple rule-based bidding, while the live
-bots bid with simulation. Generating data with the live bidding should make
-the practice situations match real games better.
+From gen3 on, generate practice games with the live bots' bidding
+(`--bid search --bidbudget 2000`); that made the practice situations match
+real games and is what pushed gen3 ahead. It is slower (~1.4s per game).
 
 ## Turning it off
 
